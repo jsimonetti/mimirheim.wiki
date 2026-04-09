@@ -1,0 +1,30 @@
+# baseload_static — Configuration Reference
+
+Auto-generated from `baseload_static/config.py`. See [Helpers/Baseload-Static](../Helpers/Baseload-Static) for the guide.
+
+## `StaticBaseloadConfig`
+
+Parameters that define the static load profile.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `profile_kw` | `list[float] | None` | `None` |  |
+| `weekly_profiles_kw` | `dict[int, list[float]] | None` | `None` |  |
+| `horizon_hours` | `int` | `48` |  |
+
+## `BaseloadConfig`
+
+Root configuration for the static baseload daemon.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `mqtt` | `MqttConfig` | *(required)* |  |
+| `mimir_topic_prefix` | `str` | `'mimir'` | mimirheim mqtt.topic_prefix. Used to derive default output and trigger topics. |
+| `mimir_static_load_name` | `str` | `'base_load'` | mimirheim static_loads device name. Used to derive the default output_topic. |
+| `trigger_topic` | `str` | *(required)* |  |
+| `output_topic` | `str | None` | `None` | MQTT topic for the retained baseload forecast payload. Defaults to '{mimir_topic_prefix}/input/baseload/{mimir_static_load_name}/forecast'. |
+| `baseload` | `StaticBaseloadConfig` | *(required)* |  |
+| `signal_mimir` | `bool` | `False` |  |
+| `mimir_trigger_topic` | `str | None` | `None` |  |
+| `ha_discovery` | `HomeAssistantConfig | None` | `None` |  |
+| `stats_topic` | `str | None` | `None` |  |
