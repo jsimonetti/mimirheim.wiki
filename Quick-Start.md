@@ -51,7 +51,7 @@ my-mimirheim/
 
 All five files live in the same flat `config/` directory. The file names must match exactly — that is what the container's service scripts expect.
 
-> **Tip — Config Editor:** You can use the built-in browser UI to create and edit these files without touching YAML directly. Add an empty `config-editor.yaml` to your config directory, start the container, and open `http://<host>:8099` in a browser. See [Helpers/Config-Editor](Helpers%2FConfig-Editor.md) for details.
+> **Tip — Config Editor:** You can use the built-in browser UI to create and edit these files without touching YAML directly. Add an empty `config-editor.yaml` to your config directory, start the container, and open `http://<host>:8099` in a browser. See [Helpers/Config-Editor](Helpers/Config-Editor.md) for details.
 
 ---
 
