@@ -118,15 +118,15 @@ Top-level configuration for the pv_ml_learner daemon.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `mqtt` | `MqttConfig` | *(required)* |  |
+| `mqtt` | `MqttConfig` | *(required)* | MQTT broker connection settings. |
 | `mimir_topic_prefix` | `str` | `'mimir'` | mimirheim mqtt.topic_prefix. Used to derive default array output and trigger topics. |
 | `signal_mimir` | `bool` | `False` | Publish to mimir_trigger_topic after each forecast cycle. |
 | `mimir_trigger_topic` | `str | None` | `None` | mimirheim trigger topic. Defaults to '{mimir_topic_prefix}/input/trigger'. |
-| `knmi` | `KnmiConfig` | *(required)* |  |
-| `meteoserver` | `MeteoserverConfig` | *(required)* |  |
-| `homeassistant` | `HomeAssistantConfig` | *(required)* |  |
+| `knmi` | `KnmiConfig` | *(required)* | KNMI weather station configuration. |
+| `meteoserver` | `MeteoserverConfig` | *(required)* | Meteoserver API configuration. |
+| `homeassistant` | `HomeAssistantConfig` | *(required)* | Home Assistant database configuration. |
 | `arrays` | `list[ArrayConfig]` | *(required)* | One or more PV array configurations. |
-| `storage` | `StorageConfig` | *(required)* |  |
-| `training` | `TrainingConfig` | *(required)* |  |
+| `storage` | `StorageConfig` | *(required)* | Shared SQLite storage configuration. |
+| `training` | `TrainingConfig` | *(required)* | Training and inference trigger configuration. |
 | `ha_discovery` | `HaDiscoveryConfig` | `factory: HaDiscoveryConfig` |  |
 | `stats_topic` | `str | None` | `None` | MQTT topic where per-cycle run statistics are published. |

@@ -12,11 +12,12 @@ MQTT broker connection parameters.
 |-------|------|---------|-------------|
 | `host` | `str` | *(required)* | MQTT broker hostname or IP address. |
 | `port` | `int` | `1883` | MQTT broker port. |
-| `client_id` | `str` | *(required)* | MQTT client identifier. |
+| `client_id` | `str | None` | `None` | MQTT client identifier. Defaults to 'mimir' when not set. |
 | `topic_prefix` | `str` | `'mimir'` | Topic prefix for all mimirheim topics. |
 | `username` | `str | None` | `None` | Broker username. Omit for anonymous access. |
 | `password` | `str | None` | `None` | Broker password. |
-| `tls_allow_insecure` | `bool` | `False` | Enable TLS without verifying the broker certificate. |
+| `tls` | `bool` | `False` | Enable TLS for the broker connection. Set to true when the broker listens on an encrypted port (typically 8883). |
+| `tls_allow_insecure` | `bool` | `False` | Skip broker certificate verification when TLS is enabled. Useful for self-signed certificates on private networks. Has no effect when tls is false. |
 
 ## `GridConfig`
 
@@ -282,7 +283,7 @@ provided for each direction. Providing both, or neither, raises a
 | `discharge_segments` | `list[EfficiencySegment] | None` | `None` | Stacked-segment efficiency model for discharging. Mutually exclusive with discharge_efficiency_curve. Exactly one must be provided. |
 | `charge_efficiency_curve` | `list[EfficiencyBreakpoint] | None` | `None` | SOS2 piecewise-linear efficiency curve for charging. First breakpoint must be at power_kw=0.0. Mutually exclusive with charge_segments. |
 | `discharge_efficiency_curve` | `list[EfficiencyBreakpoint] | None` | `None` | SOS2 piecewise-linear efficiency curve for discharging. First breakpoint must be at power_kw=0.0. Mutually exclusive with discharge_segments. |
-| `wear_cost_eur_per_kwh` | `float` | `0.0` | Degradation cost per kWh throughput in EUR. |
+| `wear_cost_eur_per_kwh` | `float` | `0.0` | Battery degradation cost per kWh of energy throughput (charge + discharge), in EUR. The solver subtracts this cost from every kWh cycled, so it will not dispatch the battery for a price spread smaller than this value. Set to 0.0 (default) to optimise purely on energy prices without modelling wear. To estimate a representative value: divide the battery replacement cost by the expected lifetime throughput. Example: a 10 kWh battery costing €3,000 with 3,000 expected full cycles has €3,000 / (3,000 × 10 kWh) = €0.10/kWh of throughput. Typical residential LFP values fall in the €0.03–€0.12/kWh range. |
 | `optimal_lower_soc_kwh` | `float` | `0.0` | Preferred minimum state of charge in kWh. When the SOC falls below this level, the solver accrues a penalty proportional to the deficit. Acts as a soft lower bound: the solver may still dispatch below this level when the price spread justifies it. Must be >= min_soc_kwh and <= capacity_kwh. |
 | `soc_low_penalty_eur_per_kwh_h` | `float` | `0.0` | Penalty rate for SOC below optimal_lower_soc_kwh, in EUR per kWh of deficit per hour. Set to 0.0 (default) to disable. A value of 0.10 adds a 0.10 EUR × kWh-deficit × hours cost per step, discouraging dispatch below the optimal level for any price spread smaller than this rate. |
 | `reduce_charge_above_soc_kwh` | `float | None` | `None` | SOC level in kWh above which max charge power begins to decrease linearly to reduce_charge_min_kw at capacity_kwh. Must be strictly between min_soc_kwh and capacity_kwh. Must be set together with reduce_charge_min_kw. |
@@ -338,7 +339,7 @@ Configuration for an EV charger with optional vehicle-to-home (V2H) discharge.
 | `min_soc_kwh` | `float` | `0.0` | Minimum SOC in kWh. |
 | `charge_segments` | `list[EfficiencySegment]` | *(required)* | Piecewise efficiency segments for charging. |
 | `discharge_segments` | `list[EfficiencySegment]` | `factory: list` | Piecewise efficiency segments for V2H discharge. Empty = no V2H. |
-| `wear_cost_eur_per_kwh` | `float` | `0.0` | Degradation cost per kWh throughput in EUR. |
+| `wear_cost_eur_per_kwh` | `float` | `0.0` | Vehicle battery degradation cost per kWh of energy throughput, in EUR. The solver subtracts this cost from every kWh charged or discharged (V2H), so it will not cycle the vehicle battery for a price spread smaller than this value. Set to 0.0 (default) to optimise purely on energy prices. To estimate: divide the expected battery replacement cost by the expected lifetime throughput. Example: a 60 kWh vehicle battery with a €8,000 pack and 1,500 full cycles gives €8,000 / (1,500 × 60 kWh) = €0.089/kWh. |
 | `capabilities` | `EvCapabilitiesConfig` | `factory: EvCapabilitiesConfig` | Hardware capability flags. |
 | `min_charge_kw` | `float | None` | `None` | Minimum charge power in kW when the EVSE is actively charging. IEC 61851 mandates ≥ 6 A per phase; single-phase 230 V = 1.38 kW, three-phase = 4.14 kW. When set and V2H is configured (discharge_segments non-empty), the solver enforces: total_charge >= min_charge_kw × mode[t]. Silently ignored for charge-only EVs (no mode variable). Default None = no floor applied. |
 | `min_discharge_kw` | `float | None` | `None` | Minimum V2H discharge power in kW when the EVSE is actively discharging. When set and discharge_segments is non-empty, the solver enforces: total_discharge >= min_discharge_kw × (1 − mode[t]). Silently ignored when discharge_segments is empty. Default None = no floor applied. |
@@ -353,6 +354,37 @@ These flags declare what control outputs the inverter accepts. Enabling a
 capability causes mimirheim to publish a corresponding output topic each solve
 cycle. Capabilities that are False are never published, even if an output
 topic is configured.
+
+PV arrays support four mutually exclusive (or partially exclusive) control modes:
+
+1. **Fixed** (no capabilities, no ``production_stages``): mimirheim treats the
+   per-step forecast as a constant. No output topics are published. All other
+   dispatchable devices schedule around the fixed PV output.
+
+2. **Continuous power limit** (``power_limit: true``): mimirheim adds a
+   continuous decision variable per step, bounded by the forecast. The solver
+   may curtail to any value in ``[0, forecast_kw]``. The chosen setpoint is
+   published as a kW value each cycle.
+
+3. **On/off** (``on_off: true``): mimirheim adds a binary per step. The array
+   either produces the full forecast or is switched off completely. Mutually
+   exclusive with ``power_limit``. Both may be combined: ``pv_kw[t]`` is then
+   bounded by ``forecast[t] * pv_on[t]``.
+
+4. **Staged** (``production_stages`` list in ``PvConfig``): the inverter only
+   accepts specific discrete power levels. mimirheim adds one binary variable
+   per step per stage; exactly one stage is active at a time. The chosen stage
+   register value is published as the ``power_limit_kw`` setpoint. This mode
+   is configured entirely via ``PvConfig.production_stages`` — there is no
+   corresponding capability flag here. It is mutually exclusive with
+   ``power_limit`` and ``on_off``.
+
+5. **Zero-export** (``zero_export: true``): orthogonal to all modes above.
+   When selected by the arbitration engine as the closed-loop enforcer for a
+   step, mimirheim publishes ``true`` to the inverter's zero-export register.
+   The inverter firmware then uses local CT measurements to prevent grid export
+   in real time. mimirheim decides *whether* the mode should be active per
+   step; the inverter performs the real-time enforcement autonomously.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
@@ -377,23 +409,25 @@ capability flag is True and the topic is not None.
 
 Configuration for a PV array.
 
-PV output is not a decision variable — the solver treats it as a fixed
-parameter sourced from a forecast. The ``capabilities`` and ``outputs``
-fields control what control commands mimirheim publishes to the inverter after
-each solve.
+Four control modes are available. See ``PvCapabilitiesConfig`` for the full
+description of each mode and their mutual exclusivity rules.
 
-Two dispatch modes are available depending on the inverter's hardware interface:
+**Fixed** (no capabilities, no ``production_stages``): the per-step forecast
+is treated as a constant. No output topics are published.
 
-**Continuous mode** (``capabilities.power_limit``): A continuous variable
-``pv_kw[t]`` is bounded by the forecast. The solver may curtail production to
-any level in ``[0, forecast[t]]``.
+**Continuous power limit** (``capabilities.power_limit: true``): a continuous
+decision variable per step bounded by the forecast. The solver may curtail to
+any value in ``[0, forecast_kw]``.
 
-**On/off mode** (``capabilities.on_off``): A binary variable; the array either
-produces the full forecast or is switched off. Both modes may be active together.
+**On/off** (``capabilities.on_off: true``): a binary per step. The array
+either produces the full forecast or is switched off. May be combined with
+``power_limit``.
 
-**Staged mode** (``production_stages``): The inverter only accepts discrete power
-register values. The solver selects exactly one stage per step. Mutually exclusive
-with ``power_limit`` and ``on_off``.
+**Staged** (``production_stages``): the inverter only accepts discrete power
+register values. The solver selects exactly one stage per step. This is the
+only mode that is configured here rather than in ``capabilities``, because the
+stage values are the configuration — the presence of the list is the declaration
+that staged mode is active. Mutually exclusive with ``power_limit`` and ``on_off``.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
@@ -428,7 +462,7 @@ export directions.
 | `battery_discharge_efficiency` | `float` | `0.95` | Efficiency of battery discharge process (cell to DC bus). |
 | `inverter_efficiency` | `float` | `0.97` | AC-to-DC and DC-to-AC inverter conversion efficiency. |
 | `max_pv_kw` | `float` | *(required)* | Peak PV power at MPPT input in kW. Used to clip forecasts. |
-| `wear_cost_eur_per_kwh` | `float` | `0.0` | Battery degradation cost per kWh DC throughput in EUR. |
+| `wear_cost_eur_per_kwh` | `float` | `0.0` | Battery degradation cost per kWh of DC throughput (charge + discharge), in EUR. Applied to the DC-side energy flow, before inverter conversion losses. Set to 0.0 (default) to optimise purely on energy prices. To estimate: divide the battery replacement cost by the expected lifetime DC throughput. Example: a 10 kWh battery costing €3,000 with 3,000 full cycles gives €3,000 / (3,000 × 10 kWh) = €0.10/kWh. |
 | `topic_pv_forecast` | `str | None` | `None` | MQTT topic for per-step PV DC power forecast in kW. Defaults to '{mqtt.topic_prefix}/input/hybrid/{name}/pv_forecast' when not set. |
 | `inputs` | `BatteryInputsConfig | None` | `factory: BatteryInputsConfig` | MQTT input topic configuration for live battery SOC readings. Defaults to an empty model so topics are derived with percent unit. Set to null to opt out of MQTT inputs entirely. |
 
@@ -547,7 +581,7 @@ to prevent heat pump compressor short-cycling; set it to 0 for resistive element
 | `min_temp_c` | `float` | `40.0` | Minimum allowable water temperature in °C. |
 | `cooling_rate_k_per_hour` | `float` | *(required)* | Tank temperature decay rate in K/hour when the heater is off. |
 | `min_run_steps` | `int` | `0` | Minimum consecutive active steps once started. 0 = free cycling. |
-| `wear_cost_eur_per_kwh` | `float` | `0.0` | Cycling cost per kWh of electrical consumption in EUR. |
+| `wear_cost_eur_per_kwh` | `float` | `0.0` | Cycling cost per kWh of electrical consumption, in EUR. Adds a small penalty to each kWh consumed, discouraging unnecessary cycling beyond what the minimum run constraint already enforces. Meaningful only for heat pump compressors where short-cycling causes wear; set to 0.0 (default) for resistive immersion elements. |
 | `inputs` | `ThermalBoilerInputsConfig | None` | `factory: ThermalBoilerInputsConfig` | MQTT input topic configuration for live water temperature readings. Defaults to an empty model so topics are derived. Set to null to opt out of MQTT temperature input entirely. |
 
 ## `HeatingStage`
@@ -598,7 +632,7 @@ compressors.
 | `cop` | `float | None` | `None` | COP for on/off mode. |
 | `stages` | `list[HeatingStage] | None` | `None` | Operating points for SOS2 power-stage mode. |
 | `min_run_steps` | `int` | `4` | Minimum consecutive active steps once started. |
-| `wear_cost_eur_per_kwh` | `float` | `0.0` | Cycling cost per kWh electrical in EUR. |
+| `wear_cost_eur_per_kwh` | `float` | `0.0` | Cycling cost per kWh of electrical consumption, in EUR. Adds a small penalty to each kWh consumed, discouraging unnecessary cycling beyond what the minimum run constraint already enforces. Set to 0.0 (default) for minimal cycling cost modelling. |
 | `inputs` | `SpaceHeatingInputsConfig | None` | `factory: SpaceHeatingInputsConfig` | MQTT input topic configuration. Defaults to an empty model so topics are derived. Set to null to opt out of MQTT inputs entirely. |
 | `building_thermal` | `BuildingThermalConfig | None` | `None` | Optional building thermal model. When set, the solver tracks indoor temperature as a per-step state variable and enforces a comfort band instead of the degree-days total-heat lower bound. |
 
@@ -642,7 +676,7 @@ between the two modes.
 | `min_temp_c` | `float` | `40.0` | DHW minimum temperature in °C. |
 | `cooling_rate_k_per_hour` | `float` | *(required)* | Tank cooling rate in K/h. |
 | `min_run_steps` | `int` | `4` | Minimum consecutive active steps. |
-| `wear_cost_eur_per_kwh` | `float` | `0.0` | Wear cost per kWh. |
+| `wear_cost_eur_per_kwh` | `float` | `0.0` | Cycling cost per kWh of electrical consumption, in EUR. Adds a small penalty to each kWh consumed, discouraging unnecessary cycling beyond what the minimum run constraint already enforces. Set to 0.0 (default) for minimal cycling cost modelling. |
 | `inputs` | `CombiHeatPumpInputsConfig | None` | `factory: CombiHeatPumpInputsConfig` | MQTT input topic configuration. Defaults to an empty model so topics are derived. Set to null to opt out of MQTT inputs entirely. |
 | `building_thermal` | `BuildingThermalConfig | None` | `None` | Optional building thermal model for the SH mode. When set, the solver tracks indoor temperature as a per-step state variable and enforces a comfort band instead of the degree-days total-heat lower bound for SH. DHW mode is unaffected. |
 

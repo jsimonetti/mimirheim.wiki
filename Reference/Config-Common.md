@@ -12,10 +12,11 @@ MQTT broker connection parameters, shared by all mimirheim input helper daemons.
 |-------|------|---------|-------------|
 | `host` | `str` | *(required)* | Broker hostname or IP address. |
 | `port` | `int` | `1883` | Broker TCP port. |
-| `client_id` | `str` | *(required)* | MQTT client identifier. |
+| `client_id` | `str | None` | `None` | MQTT client identifier. Defaults to a tool-specific value when not set. |
 | `username` | `str | None` | `None` | Broker username. |
 | `password` | `str | None` | `None` | Broker password. |
-| `tls_allow_insecure` | `bool` | `False` | Enable TLS without verifying the broker certificate. |
+| `tls` | `bool` | `False` | Enable TLS for the broker connection. Set to true when the broker listens on an encrypted port (typically 8883). |
+| `tls_allow_insecure` | `bool` | `False` | Skip broker certificate verification when TLS is enabled. Has no effect when tls is false. |
 
 ## `HomeAssistantConfig`
 

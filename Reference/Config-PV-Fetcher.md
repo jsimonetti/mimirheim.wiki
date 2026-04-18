@@ -48,7 +48,7 @@ Top-level configuration for the pv_fetcher daemon.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `mqtt` | `MqttConfig` | *(required)* |  |
+| `mqtt` | `MqttConfig` | *(required)* | MQTT broker connection settings. |
 | `mimir_topic_prefix` | `str` | `'mimir'` | mimirheim mqtt.topic_prefix. Used to derive default array output and trigger topics. |
 | `trigger_topic` | `str` | *(required)* | MQTT topic that triggers a fetch cycle. |
 | `forecast_solar` | `ForecastSolarApiConfig` | `factory: ForecastSolarApiConfig` | forecast.solar API configuration. |

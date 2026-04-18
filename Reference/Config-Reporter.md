@@ -12,9 +12,9 @@ independent; either or both may be set.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `chart_topic` | `str | None` | `None` |  |
-| `summary_topic` | `str | None` | `None` |  |
-| `max_payload_bytes` | `int` | `65536` |  |
+| `chart_topic` | `str | None` | `None` | MQTT topic for the time-series chart data payload. |
+| `summary_topic` | `str | None` | `None` | MQTT topic for the scalar economic summary payload. |
+| `max_payload_bytes` | `int` | `65536` | Maximum serialised payload size in bytes. 0 = unlimited. |
 
 ## `ReporterDiscoveryConfig`
 
