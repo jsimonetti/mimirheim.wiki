@@ -66,9 +66,11 @@ Each helper daemon has a toggle in the add-on **Configuration** tab. By default,
 | Enable Baseload (Static) | off | Static load forecast file. Requires `baseload-static.yaml`. |
 | Enable Scheduler | off | Publishes the solve trigger on a schedule. Requires `scheduler.yaml`. |
 | Enable Reporter | off | Publishes HTML energy reports. Requires `reporter.yaml`. |
-| Enable Config Editor | **on** | Web-based YAML editor served via HA ingress. Requires `config-editor.yaml`. |
+| Enable Config Editor | **on** | Web-based YAML editor served via HA ingress. Starts without a config file — this is intentional for bootstrapping. |
 
 When a toggle is turned off, the corresponding service inside the add-on is disabled immediately on the next restart. When turned on, the service starts — but only if the corresponding config file also exists. A missing config file is reported in the add-on log as `{helper}: /config/{helper}.yaml not found — service disabled`.
+
+The config editor is the only exception: it starts without a config file. This is deliberate — it exists precisely to help you create those files in a bootstrap situation where nothing is configured yet.
 
 ---
 
@@ -90,7 +92,7 @@ All YAML configuration files live in the add-on configuration directory, which H
 | `baseload-static.yaml` | Baseload Static helper config |
 | `scheduler.yaml` | Scheduler helper config |
 | `reporter.yaml` | Reporter helper config |
-| `config-editor.yaml` | Config Editor helper config |
+| `config-editor.yaml` | Config Editor helper config (optional — editor starts without it) |
 
 The add-on ships example config files for every helper. On first start, check the add-on log — it names any missing required config files.
 
@@ -128,7 +130,7 @@ On the very first start, `mimirheim.yaml` does not exist yet. The solver service
 
 1. Install the add-on but do not start it yet.
 2. Enable only the helpers you need in the **Configuration** tab.
-3. Open the config editor (start the add-on first to get the ingress link), or create `mimirheim.yaml` manually in the addon config directory.
+3. Start the add-on. The config editor starts immediately (no config file needed) — open it from the **Open Web UI** button or the HA sidebar.
 4. Fill in at minimum: `mqtt.client_id`, `mqtt.topic_prefix`, `grid`, and at least one device.
 5. Restart the add-on. The solver starts as soon as `mimirheim.yaml` is valid.
 
