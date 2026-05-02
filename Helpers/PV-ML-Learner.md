@@ -62,10 +62,10 @@ meteoserver:
   forecast_horizon_hours: 48
 
 homeassistant:
-  db_path: /config/home-assistant_v2.db   # path to the HA SQLite database
+  db_url: sqlite:////config/home-assistant_v2.db   # SQLAlchemy URL; also supports postgresql+psycopg2:// and mysql+pymysql://
 
 arrays:
-  - name: roof_pv             # must match mimirheim pv_arrays key
+  roof_pv:                    # key must match mimirheim pv_arrays key
     peak_power_kwp: 8.0
     sum_entity_ids:
       - sensor.solar_inverter_energy_production    # HA energy sensor (kWh)
@@ -118,7 +118,7 @@ Some inverters clip production to a power limit (e.g. 70% rule in Germany). Trai
 
 ```yaml
 arrays:
-  - name: roof_pv
+  roof_pv:
     peak_power_kwp: 8.0
     sum_entity_ids:
       - sensor.solar_energy
@@ -138,14 +138,14 @@ Each array has its own model, training dataset, and output topic. They share the
 
 ```yaml
 arrays:
-  - name: east_roof
+  east_roof:
     peak_power_kwp: 3.5
     sum_entity_ids:
       - sensor.east_inverter_energy
     model_path: /data/models/east_model.joblib
     metadata_path: /data/models/east_meta.json
 
-  - name: west_roof
+  west_roof:
     peak_power_kwp: 4.5
     sum_entity_ids:
       - sensor.west_inverter_energy
@@ -153,7 +153,7 @@ arrays:
     metadata_path: /data/models/west_meta.json
 ```
 
-Array names must be unique and must match the keys in mimirheim's `pv_arrays` configuration.
+Array keys must match the keys in mimirheim's `pv_arrays` configuration.
 
 ---
 
@@ -180,9 +180,9 @@ A larger grid significantly increases training time. The default single-value gr
 
 ## Derived topics
 
-With `mimir_topic_prefix: mimir` and array `name: roof_pv`:
+With `mimir_topic_prefix: mimir` and array key `roof_pv`:
 
 | Config field | Derived topic |
 |-------------|--------------|
-| Arrays `output_topic` (if not set) | `mimir/input/pv/roof_pv/forecast` |
+| Array `output_topic` (if not set) | `mimir/input/pv/roof_pv/forecast` |
 | `mimir_trigger_topic` | `mimir/input/trigger` |
