@@ -2,7 +2,7 @@
 
 mimirheim is configured from a single YAML file passed via `--config`. All fields are validated by Pydantic at startup; an invalid config prints a human-readable error and exits.
 
-The complete auto-generated field reference is at [Reference/Config-mimirheim](Reference/Config-mimirheim). This page provides annotated examples and explains the non-obvious design decisions.
+The complete auto-generated field reference is at [Config-Mimirheim](Config-Mimirheim). This page provides annotated examples and explains the non-obvious design decisions.
 
 ---
 
@@ -115,7 +115,7 @@ batteries:
         unit: percent
 ```
 
-See [Reference/MQTT-Topics](Reference/MQTT-Topics) for the complete derived topic table.
+See [MQTT-Topics](MQTT-Topics) for the complete derived topic table.
 
 ---
 
@@ -208,7 +208,7 @@ pv_arrays:
     # topic defaults to: mimir/input/pv/roof_pv/forecast
 ```
 
-`max_power_kw` is used to clip implausibly high forecast values. It does not constrain the solver — PV is always treated as a fixed input. The forecast is published by [pv_fetcher](Helpers/PV-Fetcher) or [pv_ml_learner](Helpers/PV-ML-Learner).
+`max_power_kw` is used to clip implausibly high forecast values. It does not constrain the solver — PV is always treated as a fixed input. The forecast is published by [pv_fetcher](PV-Fetcher) or [pv_ml_learner](PV-ML-Learner).
 
 ### PV curtailment
 
@@ -270,7 +270,7 @@ static_loads:
   # forecast topic defaulted to: mimir/input/baseload/base_load/forecast
 ```
 
-A static load is a fixed demand profile known in advance. It must be present and up to date for the power balance to be correct. Use one of the [baseload helpers](Helpers/Baseload-Static) to publish it.
+A static load is a fixed demand profile known in advance. It must be present and up to date for the power balance to be correct. Use one of the [baseload helpers](Baseload-Static) to publish it.
 
 ### Deferrable load
 
@@ -293,7 +293,7 @@ deferrable_loads:
 3. When the automation starts the device, it publishes the actual start time to `topic_committed_start_time`.
 4. If the committed start is in the past and the cycle is ongoing, mimirheim freezes the power draw in the model rather than re-optimising the start.
 
-See [Developer/Helper-API](Developer/Helper-API) for the full deferrable load MQTT contract.
+See [Helper-API](Helper-API) for the full deferrable load MQTT contract.
 
 ---
 
@@ -463,7 +463,7 @@ With discovery enabled, mimirheim also registers `text` entities for each deferr
 
 ### Reporting (production)
 
-The `reporting` section enables production-grade solve dumps consumed by the [Reporter](Helpers/Reporter) helper. This is independent of `debug` — both can be enabled simultaneously for different purposes.
+The `reporting` section enables production-grade solve dumps consumed by the [Reporter](Reporter) helper. This is independent of `debug` — both can be enabled simultaneously for different purposes.
 
 ```yaml
 reporting:
@@ -491,4 +491,4 @@ To enable the solver-level detail log (constraint prices, variable bounds):
 MIMIRHEIM_LOG_LEVEL=DEBUG uv run python -m mimirheim --config config.yaml
 ```
 
-View the full configuration reference at [Reference/Config-mimirheim](Reference/Config-mimirheim).
+View the full configuration reference at [Config-Mimirheim](Config-Mimirheim).

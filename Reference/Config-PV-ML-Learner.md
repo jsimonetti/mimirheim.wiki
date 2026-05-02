@@ -1,6 +1,6 @@
 # pv_ml_learner — Configuration Reference
 
-Auto-generated from `pv_ml_learner/config.py`. See [Helpers/PV-ML-Learner](../Helpers/PV-ML-Learner) for the guide.
+Auto-generated from `pv_ml_learner/config.py`. See [PV-ML-Learner](PV-ML-Learner) for the guide.
 
 ## `KnmiConfig`
 
@@ -61,11 +61,14 @@ Each array has its own production sensors, forecast output topic, and
 model storage paths. Multiple arrays can be configured when the
 installation has more than one inverter or independently metered array.
 
+The entry key in the ``arrays`` map is the array identifier. It is used
+in log messages, to key actuals rows in the database, and to derive the
+default output topic matching the mimirheim ``pv_arrays`` device name.
+
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `name` | `str` | *(required)* | Unique identifier for this array. |
 | `peak_power_kwp` | `float` | *(required)* | Installed PV peak power in kWp. |
-| `output_topic` | `str | None` | `None` | MQTT topic for the retained forecast payload. Defaults to '{mimir_topic_prefix}/input/pv/{name}/forecast' when not set. |
+| `output_topic` | `str | None` | `None` | MQTT topic for the retained forecast payload. Defaults to '{mimir_topic_prefix}/input/pv/{array_key}/forecast' when not set. |
 | `sum_entity_ids` | `list[str]` | *(required)* | Entity IDs to sum for hourly PV production. |
 | `model_path` | `str` | *(required)* | joblib model file path. |
 | `metadata_path` | `str` | *(required)* | JSON metadata file path. |
@@ -138,7 +141,7 @@ Top-level configuration for the pv_ml_learner daemon.
 | `knmi` | `KnmiConfig` | *(required)* | KNMI weather station configuration. |
 | `meteoserver` | `MeteoserverConfig` | *(required)* | Meteoserver API configuration. |
 | `homeassistant` | `HomeAssistantConfig` | *(required)* | Home Assistant database configuration. |
-| `arrays` | `list[ArrayConfig]` | *(required)* | One or more PV array configurations. |
+| `arrays` | `dict[str, ArrayConfig]` | *(required)* | Named map of PV array configurations. The key is used as the array identifier and mimirheim device name. |
 | `storage` | `StorageConfig` | *(required)* | Shared SQLite storage configuration. |
 | `training` | `TrainingConfig` | *(required)* | Training and inference trigger configuration. |
 | `ha_discovery` | `HaDiscoveryConfig` | `factory: HaDiscoveryConfig` |  |

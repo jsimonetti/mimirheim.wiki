@@ -1,6 +1,6 @@
 # pv_fetcher (forecast.solar) — Configuration Reference
 
-Auto-generated from `pv_fetcher/config.py`. See [Helpers/PV-Fetcher](../Helpers/PV-Fetcher) for the guide.
+Auto-generated from `pv_fetcher/config.py`. See [PV-Fetcher](PV-Fetcher) for the guide.
 
 ## `ForecastSolarApiConfig`
 

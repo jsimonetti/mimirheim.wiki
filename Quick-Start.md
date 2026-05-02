@@ -51,7 +51,7 @@ my-mimirheim/
 
 All five files live in the same flat `config/` directory. The file names must match exactly — that is what the container's service scripts expect.
 
-> **Tip — Config Editor:** You can use the built-in browser UI to create and edit these files without touching YAML directly. Add an empty `config-editor.yaml` to your config directory, start the container, and open `http://<host>:8099` in a browser. See [Helpers/Config-Editor](Helpers/Config-Editor.md) for details.
+> **Tip — Config Editor:** You can use the built-in browser UI to create and edit these files without touching YAML directly. Add an empty `config-editor.yaml` to your config directory, start the container, and open `http://<host>:8099` in a browser. See [Config-Editor](Config-Editor) for details.
 
 ---
 
@@ -216,7 +216,7 @@ signal_mimir: false   # let the scheduler handle the trigger
 
 The profile is published retained to `mimir/input/baseload/base_load/forecast`.
 
-**Getting better load data**: use [Baseload HA](Helpers/Baseload-HA) or [Baseload HA DB](Helpers/Baseload-HA-DB) to compute averages from your actual Home Assistant sensor history instead of a static profile.
+**Getting better load data**: use [Baseload HA](Baseload-HA) or [Baseload HA DB](Baseload-HA-DB) to compute averages from your actual Home Assistant sensor history instead of a static profile.
 
 ---
 
@@ -358,9 +358,9 @@ Usually indicates a logical inconsistency in the battery configuration, such as 
 
 | Topic | Guide |
 |-------|-------|
-| Replace the static load with HA-derived averages | [Helpers/Baseload-HA](Helpers/Baseload-HA) |
-| Use a locally trained ML model for PV forecasts | [Helpers/PV-ML-Learner](Helpers/PV-ML-Learner) |
-| Enable HTML report generation | [Helpers/Reporter](Helpers/Reporter) |
+| Replace the static load with HA-derived averages | [Baseload-HA](Baseload-HA) |
+| Use a locally trained ML model for PV forecasts | [PV-ML-Learner](PV-ML-Learner) |
+| Enable HTML report generation | [Reporter](Reporter) |
 | Add an EV charger or deferrable load | [Configuration](Configuration) |
-| Understand the complete config schema | [Reference/Config-mimirheim](Reference/Config-mimirheim) |
-| Build your own helper | [Developer/Helper-API](Developer/Helper-API) |
+| Understand the complete config schema | [Config-Mimirheim](Config-Mimirheim) |
+| Build your own helper | [Helper-API](Helper-API) |

@@ -2,7 +2,7 @@
 
 The scheduler helper publishes empty MQTT trigger messages on a cron schedule. It is purpose-built for orchestrating mimirheim's data refresh and solve cycles, replacing the need for a system-level cron job or complex HA automations.
 
-Full auto-generated field reference: [Reference/Config-Scheduler](../Reference/Config-Scheduler)
+Full auto-generated field reference: [Config-Scheduler](Config-Scheduler)
 
 You can configure and enable this helper from the browser UI instead of editing YAML directly — see [Helpers/Config-Editor](Config-Editor) for setup instructions.
 

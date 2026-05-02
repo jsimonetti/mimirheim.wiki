@@ -2,7 +2,7 @@
 
 The reporter helper watches mimirheim's debug dump directory and generates an HTML report for each new dump pair. Reports are compiled into a static HTML index page with interactive Plotly charts. Optionally, chart data and summary statistics are published to MQTT for integration with Home Assistant dashboards.
 
-Full auto-generated field reference: [Reference/Config-Reporter](../Reference/Config-Reporter)
+Full auto-generated field reference: [Config-Reporter](Config-Reporter)
 
 You can configure and enable this helper from the browser UI instead of editing YAML directly — see [Helpers/Config-Editor](Config-Editor) for setup instructions.
 

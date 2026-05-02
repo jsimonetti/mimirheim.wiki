@@ -2,7 +2,7 @@
 
 Auto-generated from `helper_common/config.py`. These models are shared by all mimirheim helper tools.
 
-See [Helpers/Common](../Helpers/Common) for the narrative guide.
+See [Common](Common) for the narrative guide.
 
 ## `MqttConfig`
 

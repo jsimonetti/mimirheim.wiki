@@ -1,6 +1,6 @@
 # baseload_ha_db — Configuration Reference
 
-Auto-generated from `baseload_ha_db/config.py`. See [Helpers/Baseload-HA-DB](../Helpers/Baseload-HA-DB) for the guide.
+Auto-generated from `baseload_ha_db/config.py`. See [Baseload-HA-DB](Baseload-HA-DB) for the guide.
 
 ## `EntityConfig`
 

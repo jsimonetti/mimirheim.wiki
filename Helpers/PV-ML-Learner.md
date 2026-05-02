@@ -2,9 +2,9 @@
 
 The pv_ml_learner helper trains a site-specific XGBoost model on your installation's measured PV production and uses it to generate high-accuracy PV generation forecasts. Unlike [pv_fetcher](PV-Fetcher), which uses a generic radiation model, the ML learner corrects for local shading, soiling, inverter clipping, and any other site-specific factors that affect actual production.
 
-Full auto-generated field reference: [Reference/Config-PV-ML-Learner](../Reference/Config-PV-ML-Learner)
+Full auto-generated field reference: [Config-PV-ML-Learner](Config-PV-ML-Learner)
 
-You can configure and enable this helper from the browser UI instead of editing YAML directly — see [Helpers/Config-Editor](Config-Editor) for setup instructions.
+You can configure and enable this helper from the browser UI instead of editing YAML directly — see [Config-Editor](Config-Editor) for setup instructions.
 
 ---
 

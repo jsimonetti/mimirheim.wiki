@@ -1,6 +1,6 @@
 # baseload_static — Configuration Reference
 
-Auto-generated from `baseload_static/config.py`. See [Helpers/Baseload-Static](../Helpers/Baseload-Static) for the guide.
+Auto-generated from `baseload_static/config.py`. See [Baseload-Static](Baseload-Static) for the guide.
 
 ## `StaticBaseloadConfig`
 

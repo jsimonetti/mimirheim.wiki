@@ -1,6 +1,6 @@
 # nordpool — Configuration Reference
 
-Auto-generated from `nordpool/config.py`. See [Helpers/Nordpool](../Helpers/Nordpool) for the guide.
+Auto-generated from `nordpool/config.py`. See [Nordpool](Nordpool) for the guide.
 
 ## `NordpoolApiConfig`
 

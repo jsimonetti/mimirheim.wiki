@@ -2,7 +2,7 @@
 
 The baseload_static helper publishes a fixed repeating load profile as mimirheim's static load forecast. It is the simplest baseload source: the profile is defined directly in the config file as a list of power values in kW.
 
-Full auto-generated field reference: [Reference/Config-Baseload-Static](../Reference/Config-Baseload-Static)
+Full auto-generated field reference: [Config-Baseload-Static](Config-Baseload-Static)
 
 You can configure and enable this helper from the browser UI instead of editing YAML directly — see [Helpers/Config-Editor](Config-Editor) for setup instructions. Select "Static profile" in the Baseload variant selector.
 

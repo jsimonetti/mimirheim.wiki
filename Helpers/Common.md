@@ -2,7 +2,7 @@
 
 All mimirheim input helpers share the same `mqtt:` and optional `ha_discovery:` configuration blocks, defined once in the `helper_common` package. This page documents both sections.
 
-Full auto-generated field reference: [Reference/Config-Common](../Reference/Config-Common)
+Full auto-generated field reference: [Config-Common](Config-Common)
 
 ---
 

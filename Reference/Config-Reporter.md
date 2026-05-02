@@ -1,6 +1,6 @@
 # reporter — Configuration Reference
 
-Auto-generated from `reporter/config.py`. See [Helpers/Reporter](../Helpers/Reporter) for the guide.
+Auto-generated from `reporter/config.py`. See [Reporter](Reporter) for the guide.
 
 ## `ChartPublishingConfig`
 

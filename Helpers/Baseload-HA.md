@@ -2,7 +2,7 @@
 
 The baseload_ha helper fetches historical hourly power consumption from the Home Assistant REST API, computes a weighted average per hour-of-day over the configured lookback window, and publishes the result as mimirheim's static load forecast.
 
-Full auto-generated field reference: [Reference/Config-Baseload-HA](../Reference/Config-Baseload-HA)
+Full auto-generated field reference: [Config-Baseload-HA](Config-Baseload-HA)
 
 You can configure and enable this helper from the browser UI instead of editing YAML directly — see [Helpers/Config-Editor](Config-Editor) for setup instructions. Select "Home Assistant REST API" in the Baseload variant selector.
 

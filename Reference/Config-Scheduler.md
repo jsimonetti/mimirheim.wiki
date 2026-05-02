@@ -1,6 +1,6 @@
 # scheduler — Configuration Reference
 
-Auto-generated from `scheduler/config.py`. See [Helpers/Scheduler](../Helpers/Scheduler) for the guide.
+Auto-generated from `scheduler/config.py`. See [Scheduler](Scheduler) for the guide.
 
 ## `SchedulerConfig`
 

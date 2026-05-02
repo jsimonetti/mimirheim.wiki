@@ -2,7 +2,7 @@
 
 The nordpool helper fetches day-ahead electricity prices from the Nordpool market API and publishes them in mimirheim's expected JSON format. It runs on demand (triggered by an MQTT message) rather than on a fixed schedule, so it can be combined with any scheduler.
 
-Full auto-generated field reference: [Reference/Config-Nordpool](../Reference/Config-Nordpool)
+Full auto-generated field reference: [Config-Nordpool](Config-Nordpool)
 
 You can configure and enable this helper from the browser UI instead of editing YAML directly — see [Helpers/Config-Editor](Config-Editor) for setup instructions.
 

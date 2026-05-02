@@ -2,7 +2,7 @@
 
 The pv_fetcher helper fetches solar generation forecasts from the [forecast.solar](https://forecast.solar) API and publishes them in mimirheim's expected JSON format. The free tier does not require an API key.
 
-Full auto-generated field reference: [Reference/Config-PV-Fetcher](../Reference/Config-PV-Fetcher)
+Full auto-generated field reference: [Config-PV-Fetcher](Config-PV-Fetcher)
 
 You can configure and enable this helper from the browser UI instead of editing YAML directly — see [Helpers/Config-Editor](Config-Editor) for setup instructions.
 

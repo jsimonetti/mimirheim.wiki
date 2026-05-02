@@ -1,0 +1,42 @@
+**[Home](Home)**
+
+---
+
+**Getting started**
+- [Quick Start](Quick-Start)
+- [Configuration](Configuration)
+
+---
+
+**Helpers**
+- [Common](Common)
+- [Nordpool](Nordpool)
+- [PV Fetcher](PV-Fetcher)
+- [PV ML Learner](PV-ML-Learner)
+- [Baseload (Static)](Baseload-Static)
+- [Baseload (HA)](Baseload-HA)
+- [Baseload (HA DB)](Baseload-HA-DB)
+- [Reporter](Reporter)
+- [Scheduler](Scheduler)
+- [Config Editor](Config-Editor)
+
+---
+
+**Developer**
+- [Architecture](Architecture)
+- [Helper API](Helper-API)
+
+---
+
+**Reference**
+- [MQTT Topics](MQTT-Topics)
+- [Config: mimirheim](Config-Mimirheim)
+- [Config: Common](Config-Common)
+- [Config: Nordpool](Config-Nordpool)
+- [Config: PV Fetcher](Config-PV-Fetcher)
+- [Config: PV ML Learner](Config-PV-ML-Learner)
+- [Config: Baseload Static](Config-Baseload-Static)
+- [Config: Baseload HA](Config-Baseload-HA)
+- [Config: Baseload HA DB](Config-Baseload-HA-DB)
+- [Config: Reporter](Config-Reporter)
+- [Config: Scheduler](Config-Scheduler)

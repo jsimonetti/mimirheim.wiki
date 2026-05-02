@@ -4,7 +4,7 @@ This page lists every MQTT topic mimirheim uses — both inputs it subscribes to
 
 In the tables below, `{p}` denotes `mqtt.topic_prefix` and `{name}` denotes the device name as configured in the relevant config section. All output topics are published as **retained** unless noted.
 
-For payload formats, see [Developer/Helper-API](../Developer/Helper-API). For configuration, see [Configuration](../Configuration).
+For payload formats, see [Helper-API](Helper-API). For configuration, see [Configuration](Configuration).
 
 ---
 

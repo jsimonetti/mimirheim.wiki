@@ -2,7 +2,7 @@
 
 The baseload_ha_db helper is functionally identical to [Baseload HA](Baseload-HA) but fetches historical power data directly from the Home Assistant SQLAlchemy recorder database rather than via the HA REST API. It is more efficient for large lookback windows and does not require a Long-Lived Access Token.
 
-Full auto-generated field reference: [Reference/Config-Baseload-HA-DB](../Reference/Config-Baseload-HA-DB)
+Full auto-generated field reference: [Config-Baseload-HA-DB](Config-Baseload-HA-DB)
 
 You can configure and enable this helper from the browser UI instead of editing YAML directly — see [Helpers/Config-Editor](Config-Editor) for setup instructions. Select "Home Assistant database" in the Baseload variant selector.
 
