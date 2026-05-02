@@ -7,6 +7,7 @@
 - [Configuration](Configuration)
 - [Devices](Devices)
 - [Home Assistant](Home-Assistant)
+- [HA Add-on](Hassio-App)
 
 ---
 

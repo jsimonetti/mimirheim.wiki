@@ -2,7 +2,7 @@
 
 This page is auto-generated from `mimirheim/config/schema.py` by `scripts/extract_config_docs.py`. **Do not edit it manually** — edit the source schema and run the script to regenerate.
 
-Each section corresponds to a Pydantic model. Fields marked *(required)* have no default and must be set explicitly. Start with [Configuration](Configuration) for the narrative guide.
+Each section corresponds to a Pydantic model. Fields marked *(required)* have no default and must be set explicitly. Start with [Configuration](Configuration) for the narrative guide and [Devices](Devices) for conceptual explanations of each device type.
 
 ## `MqttConfig`
 
