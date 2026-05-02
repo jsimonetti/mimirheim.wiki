@@ -87,8 +87,8 @@ mimirheim uses a single topic prefix (default `mimirheim`) for all topics. The p
 
 | Topic | Content |
 |-------|---------|
-| `{prefix}/output/schedule` | Full 96-step dispatch schedule (JSON) |
-| `{prefix}/output/current` | Current-step summary (JSON) |
+| `{prefix}/strategy/schedule` | Full dispatch schedule — up to 288 steps / 72 h (JSON) |
+| `{prefix}/strategy/current` | Current-step summary (JSON) |
 | `{prefix}/device/{name}/setpoint` | Per-device kW setpoint for t=0 |
 | `{prefix}/status/last_solve` | Solve status and timestamp |
 | `{prefix}/status/availability` | `online` / `offline` |

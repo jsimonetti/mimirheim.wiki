@@ -404,6 +404,7 @@ capability flag is True and the topic is not None.
 | `power_limit_kw` | `str | None` | `None` | MQTT topic for the production limit setpoint in kW. Defaults to '{mqtt.topic_prefix}/output/pv/{name}/power_limit_kw' when not set. |
 | `zero_export_mode` | `str | None` | `None` | MQTT topic for the zero-export mode boolean command. Defaults to '{mqtt.topic_prefix}/output/pv/{name}/zero_export_mode' when not set. |
 | `on_off_mode` | `str | None` | `None` | MQTT topic for the on/off command. Published once per solve cycle. Payload "true" means the inverter should be ON (producing); payload "false" means the inverter should be OFF (curtailed by mimirheim). Only relevant when capabilities.on_off is True. Defaults to '{mqtt.topic_prefix}/output/pv/{name}/on_off_mode' when not set. |
+| `is_curtailed` | `str | None` | `None` | MQTT topic for the curtailment status boolean. Published once per solve cycle. Payload "true" means mimirheim is actively limiting PV output below the forecast; "false" means the inverter is free to produce at full capacity. Valid for staged, power_limit, and on_off modes. None for fixed-mode arrays. Defaults to '{mqtt.topic_prefix}/output/pv/{name}/is_curtailed' when not set. |
 
 ## `PvConfig`
 
@@ -437,6 +438,22 @@ that staged mode is active. Mutually exclusive with ``power_limit`` and ``on_off
 | `capabilities` | `PvCapabilitiesConfig` | `factory: PvCapabilitiesConfig` | Hardware capability flags. |
 | `outputs` | `PvOutputsConfig` | `factory: PvOutputsConfig` | MQTT output topic names for PV control commands. |
 
+## `HybridInverterCapabilitiesConfig`
+
+Hardware capability flags for a hybrid inverter.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `zero_exchange` | `bool` | `False` | Inverter supports a closed-loop zero-exchange firmware mode. When True, the inverter autonomously holds grid exchange near zero using local CT measurements. |
+
+## `HybridInverterOutputsConfig`
+
+MQTT output topic configuration for a hybrid inverter.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `exchange_mode` | `str | None` | `None` | MQTT topic for the closed-loop zero-exchange mode boolean flag. Defaults to '{mqtt.topic_prefix}/output/hybrid/{name}/exchange_mode' when not set. |
+
 ## `HybridInverterConfig`
 
 Configuration for a DC-coupled hybrid inverter.
@@ -465,6 +482,16 @@ export directions.
 | `wear_cost_eur_per_kwh` | `float` | `0.0` | Battery degradation cost per kWh of DC throughput (charge + discharge), in EUR. Applied to the DC-side energy flow, before inverter conversion losses. Set to 0.0 (default) to optimise purely on energy prices. To estimate: divide the battery replacement cost by the expected lifetime DC throughput. Example: a 10 kWh battery costing €3,000 with 3,000 full cycles gives €3,000 / (3,000 × 10 kWh) = €0.10/kWh. |
 | `topic_pv_forecast` | `str | None` | `None` | MQTT topic for per-step PV DC power forecast in kW. Defaults to '{mqtt.topic_prefix}/input/hybrid/{name}/pv_forecast' when not set. |
 | `inputs` | `BatteryInputsConfig | None` | `factory: BatteryInputsConfig` | MQTT input topic configuration for live battery SOC readings. Defaults to an empty model so topics are derived with percent unit. Set to null to opt out of MQTT inputs entirely. |
+| `optimal_lower_soc_kwh` | `float` | `0.0` | Preferred minimum state of charge in kWh. When the SOC falls below this level, the solver accrues a penalty proportional to the deficit. Acts as a soft lower bound: the solver may still dispatch below this level when the price spread justifies it. Must be >= min_soc_kwh and <= capacity_kwh. |
+| `soc_low_penalty_eur_per_kwh_h` | `float` | `0.0` | Penalty rate for SOC below optimal_lower_soc_kwh, in EUR per kWh of deficit per hour. Set to 0.0 (default) to disable. |
+| `reduce_charge_above_soc_kwh` | `float | None` | `None` | SOC level in kWh above which max charge power begins to decrease linearly to reduce_charge_min_kw at capacity_kwh. Must be strictly between min_soc_kwh and capacity_kwh. Must be set together with reduce_charge_min_kw. |
+| `reduce_charge_min_kw` | `float | None` | `None` | Max charge power in kW at full capacity (capacity_kwh). The charge power limit decreases linearly from max_charge_kw at reduce_charge_above_soc_kwh to this value at capacity_kwh. Must be set together with reduce_charge_above_soc_kwh. |
+| `reduce_discharge_below_soc_kwh` | `float | None` | `None` | SOC level in kWh below which max discharge power begins to decrease linearly to reduce_discharge_min_kw at min_soc_kwh. Must be strictly between min_soc_kwh and capacity_kwh. Must be set together with reduce_discharge_min_kw. |
+| `reduce_discharge_min_kw` | `float | None` | `None` | Max discharge power in kW at minimum SOC (min_soc_kwh). The discharge power limit decreases linearly from max_discharge_kw at reduce_discharge_below_soc_kwh to this value at min_soc_kwh. Must be set together with reduce_discharge_below_soc_kwh. |
+| `min_charge_kw` | `float | None` | `None` | Minimum DC charge power in kW when the inverter is actively charging. The inverter either charges at this power or above, or stays idle. Default None = no floor applied. |
+| `min_discharge_kw` | `float | None` | `None` | Minimum DC discharge power in kW when the inverter is actively discharging. Default None = no floor applied. |
+| `capabilities` | `HybridInverterCapabilitiesConfig` | `factory: HybridInverterCapabilitiesConfig` | Hardware capability flags. |
+| `outputs` | `HybridInverterOutputsConfig` | `factory: HybridInverterOutputsConfig` | MQTT output topic configuration for hybrid inverter control signals. |
 
 ## `DeferrableLoadConfig`
 

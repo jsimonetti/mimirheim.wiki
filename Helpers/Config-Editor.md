@@ -133,6 +133,41 @@ never sees a half-written file even if the container is restarted mid-save.
 The solver picks up the new configuration on its next trigger cycle. A container
 restart is not required.
 
+## Comment preservation
+
+The editor preserves YAML comments in your config files when saving. You can
+document your configuration with inline comments and they will survive GUI edits.
+
+**Example**: this config with inline comments:
+
+```yaml
+batteries:
+  home_battery:
+    capacity_kwh: 10.0  # Tesla Powerwall 2
+    # Charge efficiency degrades above 0.8 SOC
+    charge_segments:
+      - power_max_kw: 5.0
+        efficiency: 0.95
+```
+
+After editing `capacity_kwh` to `12.0` in the GUI, the file becomes:
+
+```yaml
+batteries:
+  home_battery:
+    capacity_kwh: 12.0  # Tesla Powerwall 2
+    # Charge efficiency degrades above 0.8 SOC
+    charge_segments:
+      - power_max_kw: 5.0
+        efficiency: 0.95
+```
+
+All comments are preserved; only the edited value changes.
+
+**Limitations:**
+- New devices added via the GUI start with no comments. Add them manually after saving.
+- Comments attached to a deleted device are removed with it.
+
 ## Security note
 
 The config editor has no authentication. It is designed for use on a trusted

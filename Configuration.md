@@ -102,7 +102,7 @@ Every input and output topic has a default derived from `mqtt.topic_prefix`. In 
 | Prices | `mimir/input/prices` |
 | Trigger | `mimir/input/trigger` |
 | Schedule output | `mimir/strategy/schedule` |
-| Per-device setpoint | `mimirheim/device/home_battery/setpoint` |
+| Per-device setpoint | `mimir/device/home_battery/setpoint` |
 
 **Override a topic** when the sensor is published by another system under a different name:
 
@@ -459,9 +459,25 @@ With discovery enabled, mimirheim also registers `text` entities for each deferr
 
 ---
 
-## 12. Debug dumps
+## 12. Reporting and debug dumps
 
-When `debug.dump_dir` is set, mimirheim writes a pair of JSON files after each solve. These are identical in format to the golden file test fixtures and can be inspected with `scripts/analyse_dump.py` or rendered as HTML reports by the [reporter](Helpers/Reporter) helper.
+### Reporting (production)
+
+The `reporting` section enables production-grade solve dumps consumed by the [Reporter](Helpers/Reporter) helper. This is independent of `debug` — both can be enabled simultaneously for different purposes.
+
+```yaml
+reporting:
+  enabled: true
+  dump_dir: /data/dumps   # must match reporter.scan_dir; absolute path, must be writable
+  max_dumps: 200          # oldest pairs deleted when limit exceeded
+  # notify_topic defaults to: mimir/status/dump_available
+```
+
+When enabled, mimirheim writes a pair of JSON files after each solve and publishes to `notify_topic`. The Reporter helper subscribes to that topic and renders the files as HTML reports.
+
+### Debug dumps (developer)
+
+The `debug` section controls log verbosity and ad-hoc developer dumps. Use this for local inspection; use `reporting` for the production Reporter workflow.
 
 ```yaml
 debug:

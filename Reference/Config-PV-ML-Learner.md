@@ -36,9 +36,22 @@ Per-array entity IDs and limiting sensor lists are configured on each
 ArrayConfig entry, not here. This model only holds the shared database
 connection details.
 
+
+        SQLite (most common for local HA installs):
+            sqlite:////config/home-assistant_v2.db
+
+        PostgreSQL (external HA database):
+            postgresql+psycopg2://user:pass@host/homeassistant
+
+        MariaDB / MySQL:
+            mysql+pymysql://user:pass@host/homeassistant
+
+        Note: bare filesystem paths (``/config/...``) are not accepted.
+        The ``sqlite:///`` scheme prefix is required even for local files.
+
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `db_path` | `str` | *(required)* | Path to the HA SQLite database file. |
+| `db_url` | `str` | *(required)* | SQLAlchemy connection URL for the HA recorder database. Examples: sqlite:////config/home-assistant_v2.db, postgresql+psycopg2://user:pass@host/homeassistant, mysql+pymysql://user:pass@host/homeassistant. |
 
 ## `ArrayConfig`
 

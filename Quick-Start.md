@@ -237,7 +237,7 @@ schedules:
   - "0 12 * * *":  mimir/input/tools/prices/trigger
 
   # Re-fetch PV forecast every 4 hours.
-  - "* */4 * * *": mimir/input/tools/pv/trigger
+  - "0 */4 * * *": mimir/input/tools/pv/trigger
 
   # Re-publish baseload once a day just before midnight.
   - "50 23 * * *": mimir/input/tools/baseload/trigger
@@ -275,7 +275,7 @@ All services start automatically. Any config file that is absent causes that ser
 4. The `baseload-static` fires and publishes to `mimir/input/baseload/base_load/forecast`.
 5. The scheduler fires `mimir/input/trigger` at `*/15`.
 6. mimirheim logs `readiness check passed` then `solve: optimal`.
-7. The schedule appears on `mimir/output/schedule`.
+7. The schedule appears on `mimir/strategy/schedule`.
 
 **Verifying the output:**
 
@@ -294,7 +294,7 @@ Check that `mimir/status/last_solve` contains `"status": "ok"`. If it shows `"st
 Each battery/device has its own per-step setpoint topic:
 
 ```
-mimirheim/device/home_battery/setpoint  →  {"kw": -2.4, "type": "battery"}
+mimir/device/home_battery/setpoint  →  {"kw": -2.4, "type": "battery"}
 ```
 
 `kw` sign convention: **positive = discharging** (battery supplying power), **negative = charging**.
@@ -316,7 +316,7 @@ actions:
       # Adjust the sign and unit to match your inverter's register.
 ```
 
-mimirheim also publishes `mimir/output/current` for a current-step summary and `mimir/output/schedule` for the full 96-step forward schedule.
+mimirheim also publishes `mimir/strategy/current` for a current-step summary and `mimir/strategy/schedule` for the full forward schedule.
 
 ---
 
