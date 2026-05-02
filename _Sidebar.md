@@ -5,6 +5,8 @@
 **Getting started**
 - [Quick Start](Quick-Start)
 - [Configuration](Configuration)
+- [Devices](Devices)
+- [Home Assistant](Home-Assistant)
 
 ---
 
@@ -30,6 +32,7 @@
 
 **Reference**
 - [MQTT Topics](MQTT-Topics)
+- [MQTT Payloads](MQTT-Payloads)
 - [Config: mimirheim](Config-Mimirheim)
 - [Config: Common](Config-Common)
 - [Config: Nordpool](Config-Nordpool)

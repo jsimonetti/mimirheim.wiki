@@ -195,6 +195,140 @@ Where `c[t]` is the per-step confidence value. The confidence scales the price s
 
 The `ObjectiveBuilder` class assembles this expression from device contributions. It operates as a collector: each device's `objective_terms()` returns a list of `(coefficient, variable)` pairs; the builder sums them and passes the result to the solver backend.
 
+### Full mathematical formulation
+
+The complete model solved each cycle is a mixed-integer linear programme (MILP). A MILP is an optimisation problem where the solver searches for the best values for a set of decision variables — some continuous, some restricted to integers — subject to a set of linear constraints.
+
+**Indices and sets**
+
+- $T$ — set of time steps (typically 4 per hour × horizon hours)
+- $\Delta t$ — step duration in hours (0.25 h = 15 minutes)
+- $B$ — set of batteries and EV chargers
+- $P$ — set of PV arrays and hybrid inverter PV inputs
+- $L$ — set of static loads
+- $D$ — set of deferrable loads
+- $H$ — set of thermal devices (boilers, heat pumps)
+
+**Decision variables — grid**
+
+$$
+\text{import}_t \geq 0 \quad \text{(kW, grid import at step } t\text{)}
+$$
+$$
+\text{export}_t \geq 0 \quad \text{(kW, grid export at step } t\text{)}
+$$
+
+**Decision variables — storage devices** (batteries, EVs)
+
+For each device $b \in B$ and each charge segment $i$:
+
+$$
+\text{charge\_seg}_{t,b,i} \in [0,\ \text{power\_max}_{b,i}] \quad \text{(kW through segment } i\text{)}
+$$
+$$
+\text{discharge\_seg}_{t,b,j} \in [0,\ \text{power\_max}_{b,j}] \quad \text{(kW)}
+$$
+$$
+\text{soc}_{t,b} \in [\text{min\_soc}_b,\ \text{capacity}_b] \quad \text{(kWh)}
+$$
+
+**Decision variables — deferrable loads**
+
+For each deferrable load $d \in D$:
+
+$$
+y_{t,d} \in \{0, 1\} \quad \text{(binary: 1 if load } d \text{ starts at step } t\text{)}
+$$
+
+**Decision variables — thermal devices**
+
+For each on/off thermal device $h \in H$:
+
+$$
+z_{t,h} \in \{0, 1\} \quad \text{(binary: 1 if device } h \text{ is on at step } t\text{)}
+$$
+
+For SOS2-modulated heat pumps, continuous modulation variables replace the binary; see `IMPLEMENTATION_DETAILS.md §8`.
+
+---
+
+**Power balance constraint** — assembled in `build_and_solve()`, one constraint per step:
+
+$$
+\text{import}_t + \sum_{b} \text{discharge}_t^b + \sum_{p} \text{pv}_t^p
+= \text{export}_t + \sum_{b} \text{charge}_t^b + \sum_l \text{load}_t^l + \sum_d \text{draw}_t^d + \sum_h \text{elec}_t^h
+$$
+
+where $\text{charge}_t^b = \sum_i \text{charge\_seg}_{t,b,i}$, and similarly for discharge.
+
+---
+
+**Battery SOC dynamics** — for each storage device $b$, one constraint per step:
+
+$$
+\text{soc}_{t,b} = \text{soc}_{t-1,b}
++ \Delta t \sum_i \eta_{b,i}^{\text{chg}} \cdot \text{charge\_seg}_{t,b,i}
+- \Delta t \sum_j \frac{1}{\eta_{b,j}^{\text{dis}}} \cdot \text{discharge\_seg}_{t,b,j}
+$$
+
+$\text{soc}_{0,b}$ is fixed to the current measured SOC. Charge efficiency $\eta$ is applied to the power entering the battery; discharge efficiency appears as a divisor because energy leaves the battery faster than the useful output.
+
+---
+
+**Deferrable load power draw** — if load $d$ has profile $[p_0, p_1, \dots, p_{K-1}]$:
+
+$$
+\text{draw}_{t,d} = \sum_{s=\max(0, t-K+1)}^{t} y_{s,d} \cdot p_{t-s}
+$$
+
+At most one start is permitted:
+
+$$
+\sum_t y_{t,d} \leq 1
+$$
+
+Start must fall within the allowed window $[t_{\text{earliest}}, t_{\text{latest}} - K + 1]$:
+
+$$
+y_{t,d} = 0 \quad \forall\ t \notin [\text{window\_earliest}, \text{window\_latest} - K + 1]
+$$
+
+---
+
+**Building thermal model (BTM)** — for space heating heat pumps with `building_thermal` configured:
+
+$$
+T_{\text{indoor},t+1} = T_{\text{indoor},t}
++ \frac{\Delta t}{\text{thermal\_capacity}} \left( \text{HP\_output}_t - \text{heat\_loss\_coeff} \cdot (T_{\text{indoor},t} - T_{\text{outdoor},t}) \right)
+$$
+
+Comfort bounds enforced at every step:
+
+$$
+\text{comfort\_min} \leq T_{\text{indoor},t} \leq \text{comfort\_max}
+$$
+
+$T_{\text{indoor},0}$ is fixed to the current measured indoor temperature. $T_{\text{outdoor},t}$ is a parameter (from the outdoor forecast MQTT topic), not a decision variable.
+
+---
+
+**Objective function** — maximise net revenue minus wear cost, weighted by forecast confidence:
+
+$$
+\text{maximise} \quad
+\sum_t c_t \left( p_t^{\text{exp}} \cdot \text{export}_t - p_t^{\text{imp}} \cdot \text{import}_t \right)
+- \sum_{t,b} \text{wear}_b \left( \text{charge}_{t,b} + \text{discharge}_{t,b} \right)
+$$
+
+where:
+- $c_t \in [0, 1]$ — per-step confidence (minimum across all forecast inputs at step $t$)
+- $p_t^{\text{imp}}, p_t^{\text{exp}}$ — electricity prices in EUR/kWh at step $t$
+- $\text{wear}_b$ — battery degradation cost in EUR/kWh throughput
+
+Confidence scales the price signal: a step with $c_t = 0.5$ is treated as half as valuable to arbitrage as a fully confident step. Physical constraints (SOC bounds, comfort limits) apply regardless of confidence.
+
+When strategy is `minimize_consumption`, grid import is penalised directly rather than priced. When strategy is `balanced`, the objective is a weighted sum of both terms — see [Configuration](Configuration) for the weight parameters.
+
 ---
 
 ## 8. Solver backend
