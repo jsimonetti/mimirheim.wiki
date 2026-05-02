@@ -130,8 +130,7 @@ When you click **Save**, the editor writes the new config to a temporary file in
 the same directory, then renames it over `mimirheim.yaml`. This ensures the solver
 never sees a half-written file even if the container is restarted mid-save.
 
-The solver picks up the new configuration on its next trigger cycle. A container
-restart is not required.
+After saving, **restart the add-on** (or the mimirheim container) for the new configuration to take effect. mimirheim reads its config once at startup and does not reload it at runtime.
 
 ## Comment preservation
 
