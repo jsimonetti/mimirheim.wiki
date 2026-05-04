@@ -10,7 +10,7 @@ This guide walks through setting up mimirheim from scratch for the most common r
 
 This guide assumes you have Docker available and an MQTT broker already running (for example, the Mosquitto add-on in Home Assistant).
 
-> **Running Home Assistant?** If you are using Home Assistant OS or Home Assistant Supervised, install mimirheim as a native app instead of following this guide. The app detects your Mosquitto credentials automatically, exposes the config editor through HA ingress, and removes the need to manage a container yourself. See [Hassio-App](Hassio-App) for installation and first-setup instructions.
+> **Running Home Assistant?** If you are using Home Assistant OS or Home Assistant Supervised, install mimirheim as a native Homeassistant App instead of following this guide. The Homeassistant App detects your Mosquitto credentials automatically, exposes the config editor through HA ingress, and removes the need to manage a container yourself. See [Hassio-App](Hassio-App) for installation and first-setup instructions.
 
 ---
 
