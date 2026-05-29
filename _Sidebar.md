@@ -14,6 +14,7 @@
 **Helpers**
 - [Common](Common)
 - [Nordpool](Nordpool)
+- [Zonneplan](Zonneplan)
 - [PV Fetcher](PV-Fetcher)
 - [PV ML Learner](PV-ML-Learner)
 - [Baseload (Static)](Baseload-Static)
@@ -37,6 +38,7 @@
 - [Config: mimirheim](Config-Mimirheim)
 - [Config: Common](Config-Common)
 - [Config: Nordpool](Config-Nordpool)
+- [Config: Zonneplan](Config-Zonneplan)
 - [Config: PV Fetcher](Config-PV-Fetcher)
 - [Config: PV ML Learner](Config-PV-ML-Learner)
 - [Config: Baseload Static](Config-Baseload-Static)
