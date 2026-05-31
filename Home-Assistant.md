@@ -24,8 +24,7 @@ Discovery payloads are published retained on every broker connection. When mimir
 
 | Entity | HA entity type | State topic | Value field |
 |--------|---------------|-------------|-------------|
-| `{device_name} Grid Import` | sensor (power, kW) | `outputs.current` | `grid_import_kw` |
-| `{device_name} Grid Export` | sensor (power, kW) | `outputs.current` | `grid_export_kw` |
+| `{device_name} Grid Forecast` | sensor (power, kW) | `outputs.current` | `grid_import_kw - grid_export_kw` (net, positive = import) |
 | `{device_name} Solve Status` | sensor | `outputs.last_solve` | `status` |
 | `{device_name} {name} Setpoint` | sensor (power, kW) | `{prefix}/device/{name}/setpoint` | `kw` |
 
