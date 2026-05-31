@@ -170,11 +170,19 @@ Set `ha_discovery.forecast_sensor: true` to publish a sensor entity that shows t
 
 - **State:** `import_eur_per_kwh` of the first (nearest-future) step, rounded to 4 decimal places
 - **Unit:** `EUR/kWh` — no HA `device_class` (non-standard unit)
-- **Attributes:** full forecast array available via `apexcharts-card`
+- **Attributes:** `forecast` key containing the full array. Each step: `import` (EUR/kWh, 4 dp), `export` (EUR/kWh, 4 dp), `c` (confidence, 2 dp), `ts`.
 - **Enabled by default:** `true`
 
 ```yaml
 ha_discovery:
   enabled: true
   forecast_sensor: true
+```
+
+Example `apexcharts-card` transform to plot import price over time:
+
+```yaml
+- entity: sensor.zonneplan_prices_forecast
+  attribute: forecast
+  transform: "return x.map(s => [new Date(s.ts).getTime(), s.import])"
 ```

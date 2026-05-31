@@ -58,12 +58,14 @@ Input helpers (nordpool, zonneplan, PV fetcher, baseload helpers, PV ML Learner)
 
 All forecast sensors are `enabled_by_default: true`. Disable them with `forecast_sensor: false` if you do not want the entities created, or adjust your HA recorder settings to exclude them from history.
 
-Each forecast sensor carries a `forecast` JSON attribute containing the full array sourced from the helper's output topic. The attribute is accessible in `apexcharts-card` via `json_attributes_path: $.forecast`:
+Each forecast sensor carries a `forecast` JSON attribute containing the full array sourced from the helper's output topic. The attribute is accessible in `apexcharts-card` via `json_attributes_path: $.forecast`.
+
+For **price helpers** (Nordpool, Zonneplan) each step in the attribute contains `import`, `export` (EUR/kWh, 4 dp), `c` (confidence, 2 dp), and `ts`. For **power helpers** (PV, baseload) each step contains `kw` (3 dp), `c` (confidence, 2 dp), and `ts`.
 
 ```yaml
 - entity: sensor.nordpool_prices_forecast
   attribute: forecast
-  transform: "return x.map(s => [new Date(s.ts).getTime(), s.import_eur_per_kwh])"
+  transform: "return x.map(s => [new Date(s.ts).getTime(), s.import])"
 ```
 
 The state value shows only the first step; the attribute exposes the entire horizon.
