@@ -214,11 +214,20 @@ Stats sensors (last run timestamp, duration, horizon, exit message) are publishe
 
 Set `ha_discovery.forecast_sensor: true` to publish one forecast sensor entity per configured array. Each sensor shows the current next-step forecast power for that array and exposes the full forecast array as JSON attributes.
 
-- **Entity name:** `{device_name} {array_name} Forecast` (one entity per array)
+- **Entity name:** `{array_key_title_cased} Forecast` (one entity per array, grouped under the shared pv_ml_learner device card)
 - **State:** `kw` of the first (nearest-future) step, rounded to 3 decimal places
 - **Unit:** `kW` / `device_class: power`
 - **State topic / attributes topic:** each array's `output_topic`
+- **Attribute key:** `forecast` — the full array wrapped as `{"forecast": [...]}`
 - **Enabled by default:** `true`
+
+For example, an array keyed `dak` produces an entity named **"Dak Forecast"** on the **"{device_name}"** device card. Reference the full forecast in `apexcharts-card`:
+
+```yaml
+- entity: sensor.mimirheim_pv_learner_dak_forecast
+  attribute: forecast
+  transform: "return x.map(s => s.kw)"
+```
 
 ```yaml
 ha_discovery:
