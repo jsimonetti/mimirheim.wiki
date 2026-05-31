@@ -189,6 +189,27 @@ With `mimir_topic_prefix: mimir` and array key `roof_pv`:
 
 ---
 
+## Home Assistant discovery
+
+When `ha_discovery.enabled: true`, the daemon publishes MQTT discovery for a **single HA device** with two trigger buttons:
+
+| Entity | Action |
+|--------|--------|
+| `{device_name} Train` | Full training cycle (CPU-intensive, takes minutes) |
+| `{device_name} Infer` | Inference-only cycle (< 1 second per array) |
+
+Both buttons share the same device card in HA, identified by `pv_ml_learner`. Each button's entity path uses its own `tool_name` (`pv_ml_learner_train` / `pv_ml_learner_infer`), so they remain independently addressable.
+
+```yaml
+ha_discovery:
+  enabled: true
+  device_name: "MIMIRHEIM PV Learner"   # shown as the device card name
+```
+
+Stats sensors (last run timestamp, duration, horizon, exit message) are published per-button when `stats_topic` is set — train and infer each get their own set of four diagnostic entities under the shared device.
+
+---
+
 ## Home Assistant forecast sensors
 
 Set `ha_discovery.forecast_sensor: true` to publish one forecast sensor entity per configured array. Each sensor shows the current next-step forecast power for that array and exposes the full forecast array as JSON attributes.
