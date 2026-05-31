@@ -132,3 +132,20 @@ With `mimir_topic_prefix: mimir` and `mimir_static_load_name: base_load`:
 | `mimir_trigger_topic` | `mimir/input/trigger` |
 
 The `output_topic` derivation uses both the topic prefix and the static load name, so they must match the corresponding keys in mimirheim's `static_loads` section.
+
+---
+
+## Home Assistant forecast sensor
+
+Set `ha_discovery.forecast_sensor: true` to publish a sensor entity that shows the current next-step baseload power and exposes the full array as JSON attributes.
+
+- **State:** `kw` of the first (nearest-future) step, rounded to 3 decimal places
+- **Unit:** `kW` / `device_class: power`
+- **Attributes:** full forecast array available via `apexcharts-card`
+- **Enabled by default:** `true`
+
+```yaml
+ha_discovery:
+  enabled: true
+  forecast_sensor: true
+```

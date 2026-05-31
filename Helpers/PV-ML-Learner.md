@@ -186,3 +186,23 @@ With `mimir_topic_prefix: mimir` and array key `roof_pv`:
 |-------------|--------------|
 | Array `output_topic` (if not set) | `mimir/input/pv/roof_pv/forecast` |
 | `mimir_trigger_topic` | `mimir/input/trigger` |
+
+---
+
+## Home Assistant forecast sensors
+
+Set `ha_discovery.forecast_sensor: true` to publish one forecast sensor entity per configured array. Each sensor shows the current next-step forecast power for that array and exposes the full forecast array as JSON attributes.
+
+- **Entity name:** `{device_name} {array_name} Forecast` (one entity per array)
+- **State:** `kw` of the first (nearest-future) step, rounded to 3 decimal places
+- **Unit:** `kW` / `device_class: power`
+- **State topic / attributes topic:** each array's `output_topic`
+- **Enabled by default:** `true`
+
+```yaml
+ha_discovery:
+  enabled: true
+  forecast_sensor: true
+```
+
+**Note:** If an array is later removed from config, its HA discovery topic remains on the broker as a stale entry until manually deleted with an MQTT client.

@@ -147,3 +147,20 @@ With `mimir_topic_prefix: mimir` and `mimir_static_load_name: base_load`:
 |-------------|--------------|
 | `output_topic` | `mimir/input/baseload/base_load/forecast` |
 | `mimir_trigger_topic` | `mimir/input/trigger` |
+
+---
+
+## Home Assistant forecast sensor
+
+Set `ha_discovery.forecast_sensor: true` to publish a sensor entity that shows the current next-step baseload power and exposes the full array as JSON attributes.
+
+- **State:** `kw` of the first (nearest-future) step, rounded to 3 decimal places
+- **Unit:** `kW` / `device_class: power`
+- **Attributes:** full forecast array available via `apexcharts-card`
+- **Enabled by default:** `true`
+
+```yaml
+ha_discovery:
+  enabled: true
+  forecast_sensor: true
+```

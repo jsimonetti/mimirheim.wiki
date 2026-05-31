@@ -32,3 +32,4 @@ received. This creates a button entity in HA that triggers the tool on press.
 | `enabled` | `bool` | `False` | Enable HA MQTT discovery. |
 | `discovery_prefix` | `str` | `'homeassistant'` | HA MQTT discovery topic prefix. |
 | `device_name` | `str` | `''` | Display name for the HA device. Defaults to tool name. |
+| `forecast_sensor` | `bool` | `True` | Publish an additional HA sensor entity for the helper's forecast output topic. |

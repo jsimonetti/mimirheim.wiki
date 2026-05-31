@@ -127,6 +127,7 @@ Home Assistant MQTT discovery configuration.
 | `enabled` | `bool` | `False` |  |
 | `discovery_prefix` | `str` | `'homeassistant'` |  |
 | `device_name` | `str` | `'MIMIRHEIM PV Learner'` |  |
+| `forecast_sensor` | `bool` | `True` | Publish an additional HA sensor entity for each array's forecast output topic. |
 
 ## `PvLearnerConfig`
 

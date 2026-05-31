@@ -184,3 +184,20 @@ With `mimir_topic_prefix: mimir` and array key `roof_pv`:
 
 - forecast.solar uses the panel geometry and a radiation model to estimate generation. It does not account for shading, soiling, inverter clipping, or local weather microclimates. For better accuracy on a real site, consider [PV ML Learner](PV-ML-Learner) which learns site-specific corrections from measured production.
 - The free tier (60 requests/hour) is sufficient for one-hourly refresh with up to 60 arrays. At higher refresh rates or many arrays, a paid API key is required.
+
+---
+
+## Home Assistant forecast sensor
+
+Set `ha_discovery.forecast_sensor: true` to publish a sensor entity that shows the current next-step forecast power and exposes the full array as JSON attributes.
+
+- **State:** `kw` of the first (nearest-future) step, rounded to 3 decimal places
+- **Unit:** `kW` / `device_class: power`
+- **Attributes:** full forecast array available via `apexcharts-card`
+- **Enabled by default:** `true`
+
+```yaml
+ha_discovery:
+  enabled: true
+  forecast_sensor: true
+```

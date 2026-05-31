@@ -45,6 +45,31 @@ The select entity publishes strategy changes as JSON (`{"strategy": "minimize_co
 
 ---
 
+### Helper forecast sensors
+
+Input helpers (nordpool, zonneplan, PV fetcher, baseload helpers, PV ML Learner) can each publish an additional HA sensor entity that exposes the helper's forecast output. Enable it with `ha_discovery.forecast_sensor: true` in the helper's config.
+
+| Helper | Entity name | State value | Unit |
+|--------|-------------|-------------|------|
+| Nordpool / Zonneplan | `{label} Forecast` | `import_eur_per_kwh` of first step | EUR/kWh |
+| PV Fetcher | `{label} Forecast` | `kw` of first step | kW |
+| Baseload helpers | `{label} Forecast` | `kw` of first step | kW |
+| PV ML Learner | `{label} {array} Forecast` | `kw` of first step (per array) | kW |
+
+All forecast sensors are `enabled_by_default: true`. Disable them with `forecast_sensor: false` if you do not want the entities created, or adjust your HA recorder settings to exclude them from history. The JSON attributes are available to `apexcharts-card` regardless of recorder settings.
+
+Enable for a single helper:
+
+```yaml
+ha_discovery:
+  enabled: true
+  forecast_sensor: true
+```
+
+**Note for PV ML Learner:** one forecast sensor is published per configured array. If an array is later removed from config, its stale discovery topic will remain on the broker until manually cleared.
+
+---
+
 ## Publishing sensor data from HA to mimirheim
 
 ### Battery state of charge

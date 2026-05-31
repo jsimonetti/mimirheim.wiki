@@ -149,3 +149,22 @@ With `mimir_topic_prefix: mimir`:
 |-------------|--------------|
 | `output_topic` | `mimir/input/prices` |
 | `mimir_trigger_topic` | `mimir/input/trigger` |
+
+---
+
+## Home Assistant forecast sensor
+
+Set `ha_discovery.forecast_sensor: true` to publish a sensor entity that shows the current next-step import price and exposes the full forecast array as JSON attributes.
+
+The forecast sensor is **enabled by default** when `ha_discovery.enabled: true`. Disable it with `forecast_sensor: false` to suppress the entity.
+
+- **State:** `import_eur_per_kwh` of the first (nearest-future) step, rounded to 4 decimal places
+- **Unit:** `EUR/kWh` — no HA `device_class` (non-standard unit)
+- **Attributes:** full forecast array available via `apexcharts-card`
+- **Enabled by default:** `true`
+
+```yaml
+ha_discovery:
+  enabled: true
+  # forecast_sensor: true  # this is already the default
+```
