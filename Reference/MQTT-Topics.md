@@ -104,6 +104,8 @@ For payload formats, see [Helper-API](Helper-API). For configuration, see [Confi
 
 This topic is published for every device that appears in the schedule: batteries, EV chargers, hybrid inverters, PV arrays (when curtailment is enabled), static loads, deferrable loads, thermal devices.
 
+When HA MQTT discovery is enabled, the corresponding HA sensor entity also carries a `forecast` JSON attribute sourced from `outputs.schedule`. The attribute contains one entry per solver step with per-device power in `kw` (and `soc_kwh` for storage devices). It is not part of the MQTT topic payload itself — it is derived by HA from the schedule topic via the discovery `json_attributes_template`.
+
 ### Battery output commands
 
 | Topic | Published when | Description |
