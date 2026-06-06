@@ -1,6 +1,6 @@
 # Reporter
 
-The reporter helper watches mimirheim's debug dump directory and generates an HTML report for each new dump pair. Reports are compiled into a static HTML index page with interactive Plotly charts. Optionally, chart data and summary statistics are published to MQTT for integration with Home Assistant dashboards.
+The reporter helper watches mimirheim's debug dump directory and generates an HTML report for each new dump pair. Reports are compiled into a static HTML index page with interactive Plotly charts.
 
 Full auto-generated field reference: [Config-Reporter](Config-Reporter)
 
@@ -18,8 +18,7 @@ You can configure and enable this helper from the browser UI instead of editing 
    - Solve metadata (strategy, objective value, horizon length, solve time)
 4. Writes the report to `reporting.output_dir/{ts}_report.html`.
 5. Updates the static `index.html` and `inventory.js` inventory file.
-6. Optionally publishes chart data and summary statistics to MQTT.
-7. Removes old reports when `max_reports` is exceeded.
+6. Removes old reports when `max_reports` is exceeded.
 
 ---
 
@@ -67,15 +66,6 @@ reporting:
   output_dir: /data/reports      # where HTML files are written
   max_reports: 100               # keep the 100 most recent; 0 = unlimited
   # notify_topic defaults to: mimir/status/dump_available
-
-chart_publishing:
-  chart_topic: mimir/reports/chart_data        # null = disabled
-  summary_topic: mimir/reports/summary         # null = disabled
-  max_payload_bytes: 65536                    # drop payloads larger than this
-
-ha_discovery:
-  enabled: true
-  device_name: "MIMIRHEIM Reporter"
 ```
 
 ---
@@ -102,28 +92,19 @@ Browse to `http://homeassistant.local:8080` to see the report index.
 
 ---
 
-## MQTT chart publishing
+## Migration note: reporter MQTT sections removed
 
-When configured, `chart_topic` receives a JSON payload after each report render containing the full time-series data in Apex Charts format. This can be displayed in an HA Lovelace card using the `apex-charts-card` custom component.
+`chart_publishing` and `ha_discovery` were removed from `reporter.yaml`. If either section is still present, reporter startup will fail because the config models use `extra="forbid"`.
 
-```yaml
-chart_publishing:
-  chart_topic: mimir/reports/chart_data
-  summary_topic: mimir/reports/summary
-```
+The economic summary fields are now published by mimirheim core on `outputs.last_solve` (`mimir/status/last_solve` by default), so reporter no longer publishes any MQTT topics.
 
-The `summary_topic` receives a compact JSON object with scalar economic metrics:
+`chart_topic` was removed previously. If your `reporter.yaml` still contains a `chart_publishing.chart_topic` entry, remove it.
 
-```json
-{
-  "generated_at": "2026-03-30T14:15:00Z",
-  "horizon_hours": 24.0,
-  "projected_cost_eur": 0.48,
-  "projected_savings_eur": 1.24,
-  "solve_status": "optimal",
-  "strategy": "minimize_cost"
-}
-```
+The time-series data previously published to `chart_topic` is now available as HA MQTT sensor attributes set by the mimirheim core (plan 61). Use those attributes in `apexcharts-card` instead. Key differences:
+
+- **PV and baseload**: `chart_topic` published aggregated totals; the replacement sensors are per-source. Sum them in `data_generator` if you need a combined series.
+- **Battery charge_kw sign**: `chart_topic` published `max(0, -kw)` (positive charge, zero discharge). The replacement `forecast.kw` is signed (negative = charging). Apply `Math.max(0, -s.kw)` in your apexcharts-card transform.
+- **Battery SOC starting point**: `chart_topic` included the pre-step-0 initial SOC. The replacement starts from step 0's end-SOC. Source the initial SOC from the battery input sensor if needed.
 
 ---
 
