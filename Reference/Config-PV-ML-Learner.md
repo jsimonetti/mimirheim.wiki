@@ -118,17 +118,6 @@ respective MQTT topics. Scheduling is the responsibility of the caller
 | `hyperparams` | `HyperparamConfig` | `factory: HyperparamConfig` | XGBoost grid search configuration. |
 | `n_cv_splits` | `int` | `5` | Number of TimeSeriesSplit CV folds. |
 
-## `HaDiscoveryConfig`
-
-Home Assistant MQTT discovery configuration.
-
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `enabled` | `bool` | `False` |  |
-| `discovery_prefix` | `str` | `'homeassistant'` |  |
-| `device_name` | `str` | `'MIMIRHEIM PV Learner'` |  |
-| `forecast_sensor` | `bool` | `True` | Publish an additional HA sensor entity for each array's forecast output topic. |
-
 ## `PvLearnerConfig`
 
 Top-level configuration for the pv_ml_learner daemon.

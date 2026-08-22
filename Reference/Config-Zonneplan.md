@@ -12,6 +12,7 @@ Zonneplan-specific fetch and pricing parameters.
 | `token_file` | `str` | `'zonneplan_token.json'` | Path to the JSON file where OAuth tokens are persisted between restarts. Must be on a Docker volume to survive container restarts. |
 | `import_formula` | `str` | `_DEFAULT_IMPORT_FORMULA` | Python expression for the all-in import price in EUR/kWh. Available variables: ``price`` (all-in incl. tax, EUR/kWh), ``price_excl_tax`` (excl. tax, EUR/kWh), ``ts`` (datetime, UTC). |
 | `export_formula` | `str` | `_DEFAULT_EXPORT_FORMULA` | Python expression for the net export price in EUR/kWh. Same variables available as import_formula. Defaults to price_excl_tax. |
+| `price_interval` | `Literal['hourly', 'quarter_hourly']` | `'hourly'` | Price data resolution requested from Zonneplan. 'hourly' matches current dynamic pricing; 'quarter_hourly' requests 15-minute prices once available on the account. |
 
 ## `ZonneplanPricesConfig`
 
