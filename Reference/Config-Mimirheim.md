@@ -83,6 +83,7 @@ solver finds and proves the optimal schedule.
 |-------|------|---------|-------------|
 | `max_horizon_steps` | `int` | `288` | Hard cap on the solve horizon in 15-minute steps. 96 = 24 h, 192 = 48 h, 288 = 72 h. Bundles longer than this are trimmed before building the model. Minimum 96 (24 h) to ensure the schedule covers at least one full day. |
 | `threads` | `int` | `-1` | CBC solver threads. -1 = use all available CPU cores. 1 = single-threaded. |
+| `time_limit_seconds` | `float` | `59.0` | Wall-clock budget for one solve cycle, in seconds. On expiry the solver returns its best incumbent instead of a proven optimum. Also the longest a solve can block the next trigger, because the solve loop is single-threaded. The minimize_consumption strategy splits this budget across its two phases. Default 59 s, which fits inside a 60-second cycle. |
 
 ## `ReadinessConfig`
 
@@ -97,7 +98,7 @@ and what constitutes a gap in the data.
 |-------|------|---------|-------------|
 | `min_horizon_hours` | `float` | `1.0` | Minimum forecast coverage in hours to attempt a solve. |
 | `warn_below_hours` | `float` | `8.0` | Log a warning when available horizon is below this value in hours. |
-| `max_gap_hours` | `float` | `2.0` | Log a warning when any gap between consecutive forecast points exceeds this value in hours. |
+| `max_gap_hours` | `float` | `2.0` | Log a warning when any gap between consecutive forecast points exceeds this value in hours. The solve proceeds regardless: resampling holds the last known value across the gap. |
 
 ## `ControlConfig`
 
@@ -293,8 +294,8 @@ provided for each direction. Providing both, or neither, raises a
 | `capabilities` | `BatteryCapabilitiesConfig` | `factory: BatteryCapabilitiesConfig` | Hardware capability flags. |
 | `inputs` | `BatteryInputsConfig | None` | `factory: BatteryInputsConfig` | MQTT input topic configuration for battery state readings. Defaults to an empty model so topics are derived with percent unit. Set to null to opt out of MQTT inputs entirely. |
 | `outputs` | `BatteryOutputsConfig` | `factory: BatteryOutputsConfig` | MQTT output topic configuration for battery control signals. |
-| `min_charge_kw` | `float | None` | `None` | Minimum charge power in kW when the inverter is actively charging. When set, the solver enforces: total_charge >= min_charge_kw × mode[t]. The inverter either charges at this power or above, or stays idle (0 kW). Default None = no floor applied. |
-| `min_discharge_kw` | `float | None` | `None` | Minimum discharge power in kW when the inverter is actively discharging. When set, the solver enforces: total_discharge >= min_discharge_kw × (1 − mode[t]). The floor is only active in the discharging direction (mode[t]=0); charging steps see a right-hand side of zero and are unaffected. Default None = no floor applied. |
+| `min_charge_kw` | `float | None` | `None` | Minimum charge power in kW when the battery is actively charging. The battery either charges at this power or above, or stays idle (0 kW); intermediate charge powers are excluded from the solution space. Safe to combine with min_discharge_kw: the solver models idle as a distinct state, so setting both floors does not force the battery to cycle. Default None = no floor applied. |
+| `min_discharge_kw` | `float | None` | `None` | Minimum discharge power in kW when the battery is actively discharging. The battery either discharges at this power or above, or stays idle (0 kW); intermediate discharge powers are excluded from the solution space. Safe to combine with min_charge_kw. Default None = no floor applied. |
 
 ## `EvInputsConfig`
 
@@ -341,8 +342,8 @@ Configuration for an EV charger with optional vehicle-to-home (V2H) discharge.
 | `discharge_segments` | `list[EfficiencySegment]` | `factory: list` | Piecewise efficiency segments for V2H discharge. Empty = no V2H. |
 | `wear_cost_eur_per_kwh` | `float` | `0.0` | Vehicle battery degradation cost per kWh of energy throughput, in EUR. The solver subtracts this cost from every kWh charged or discharged (V2H), so it will not cycle the vehicle battery for a price spread smaller than this value. Set to 0.0 (default) to optimise purely on energy prices. To estimate: divide the expected battery replacement cost by the expected lifetime throughput. Example: a 60 kWh vehicle battery with a €8,000 pack and 1,500 full cycles gives €8,000 / (1,500 × 60 kWh) = €0.089/kWh. |
 | `capabilities` | `EvCapabilitiesConfig` | `factory: EvCapabilitiesConfig` | Hardware capability flags. |
-| `min_charge_kw` | `float | None` | `None` | Minimum charge power in kW when the EVSE is actively charging. IEC 61851 mandates ≥ 6 A per phase; single-phase 230 V = 1.38 kW, three-phase = 4.14 kW. When set and V2H is configured (discharge_segments non-empty), the solver enforces: total_charge >= min_charge_kw × mode[t]. Silently ignored for charge-only EVs (no mode variable). Default None = no floor applied. |
-| `min_discharge_kw` | `float | None` | `None` | Minimum V2H discharge power in kW when the EVSE is actively discharging. When set and discharge_segments is non-empty, the solver enforces: total_discharge >= min_discharge_kw × (1 − mode[t]). Silently ignored when discharge_segments is empty. Default None = no floor applied. |
+| `min_charge_kw` | `float | None` | `None` | Minimum charge power in kW when the EVSE is actively charging. IEC 61851 mandates ≥ 6 A per phase; single-phase 230 V = 1.38 kW, three-phase = 4.14 kW. The charger either charges at this power or above, or draws nothing; intermediate charge powers are excluded from the solution space. Applies to both V2H and charge-only chargers. Default None = no floor applied. |
+| `min_discharge_kw` | `float | None` | `None` | Minimum V2H discharge power in kW when the EVSE is actively discharging. The charger either discharges at this power or above, or stays idle; intermediate discharge powers are excluded from the solution space. Safe to combine with min_charge_kw. Has no effect when discharge_segments is empty, because a charge-only charger cannot discharge at all. Default None = no floor applied. |
 | `outputs` | `EvOutputsConfig` | `factory: EvOutputsConfig` | MQTT output topic configuration. |
 | `inputs` | `EvInputsConfig | None` | `factory: EvInputsConfig` | MQTT input topic configuration for EV state readings. Defaults to an empty model so topics are derived with percent unit. Set to null to opt out of MQTT inputs entirely. |
 
@@ -488,8 +489,8 @@ export directions.
 | `reduce_charge_min_kw` | `float | None` | `None` | Max charge power in kW at full capacity (capacity_kwh). The charge power limit decreases linearly from max_charge_kw at reduce_charge_above_soc_kwh to this value at capacity_kwh. Must be set together with reduce_charge_above_soc_kwh. |
 | `reduce_discharge_below_soc_kwh` | `float | None` | `None` | SOC level in kWh below which max discharge power begins to decrease linearly to reduce_discharge_min_kw at min_soc_kwh. Must be strictly between min_soc_kwh and capacity_kwh. Must be set together with reduce_discharge_min_kw. |
 | `reduce_discharge_min_kw` | `float | None` | `None` | Max discharge power in kW at minimum SOC (min_soc_kwh). The discharge power limit decreases linearly from max_discharge_kw at reduce_discharge_below_soc_kwh to this value at min_soc_kwh. Must be set together with reduce_discharge_below_soc_kwh. |
-| `min_charge_kw` | `float | None` | `None` | Minimum DC charge power in kW when the inverter is actively charging. The inverter either charges at this power or above, or stays idle. Default None = no floor applied. |
-| `min_discharge_kw` | `float | None` | `None` | Minimum DC discharge power in kW when the inverter is actively discharging. Default None = no floor applied. |
+| `min_charge_kw` | `float | None` | `None` | Minimum DC charge power in kW when the inverter is actively charging. The inverter either charges at this power or above, or stays idle; intermediate charge powers are excluded from the solution space. Safe to combine with min_discharge_kw: the solver models idle as a distinct state, so setting both floors does not force the battery to cycle. Default None = no floor applied. |
+| `min_discharge_kw` | `float | None` | `None` | Minimum DC discharge power in kW when the inverter is actively discharging. The inverter either discharges at this power or above, or stays idle; intermediate discharge powers are excluded from the solution space. Safe to combine with min_charge_kw. Default None = no floor applied. |
 | `capabilities` | `HybridInverterCapabilitiesConfig` | `factory: HybridInverterCapabilitiesConfig` | Hardware capability flags. |
 | `outputs` | `HybridInverterOutputsConfig` | `factory: HybridInverterOutputsConfig` | MQTT output topic configuration for hybrid inverter control signals. |
 
@@ -572,6 +573,12 @@ where:
     P_heat[t]    = thermal power the HP delivers at step t (kW)
 
 All terms are linear in the solver variables.
+
+``alpha`` is the share of the indoor-to-outdoor temperature difference the
+building still holds after one step, so it must lie strictly between 0 and
+1. That makes ``thermal_capacity_kwh_per_k`` and ``heat_loss_coeff_kw_per_k``
+jointly constrained rather than independent, and the pair is checked by
+``_validate_thermal_stability``.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
@@ -688,10 +695,10 @@ and ``cop_sh`` parameters capture this asymmetry and influence which mode
 the solver prefers at each price step.
 
 The tank model (temperature dynamics, hard bounds) is identical to
-``ThermalBoilerDevice`` (plan 25). The space heating model (degree-days
-demand, minimum run) is identical to ``SpaceHeatingDevice`` in on/off mode
-(plan 26). The unique constraint in this device is the mutual exclusion
-between the two modes.
+``ThermalBoilerDevice``. The space heating model (degree-days demand,
+minimum run) is identical to ``SpaceHeatingDevice`` in on/off mode. The
+unique constraint in this device is the mutual exclusion between the two
+modes.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
