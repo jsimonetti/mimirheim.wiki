@@ -57,7 +57,7 @@ A JSON array of timestamped power values, published retained. Required for each 
 | `kw` | float ≥ 0 | Yes | Forecast output power in kilowatts. |
 | `confidence` | float 0–1 | No | Defaults to `1.0`. |
 
-mimirheim resamples to the 15-minute solver grid using **linear interpolation** between adjacent known points.
+mimirheim resamples to the 15-minute solver grid using a **step (hold-previous) function**: `kw` is the average power over the interval starting at `ts`, so every 15-minute slot inside that interval takes the same value.
 
 ---
 

@@ -76,7 +76,7 @@ All topics are **retained** unless otherwise noted. Retained means the MQTT brok
 
 - `kw` is forecast output power in kilowatts. Must be ≥ 0.
 - `confidence` is optional; defaults to `1.0`.
-- mimirheim resamples to its 15-minute solver grid using **linear interpolation** between adjacent known points.
+- mimirheim resamples to its 15-minute solver grid using a **step (hold-previous) function**: `kw` is the average power over the interval starting at `ts`, so every 15-minute slot inside that interval takes the same value.
 - Publish one topic per PV array. The device name in the topic must match the key in mimirheim's `pv_arrays` config section (or the topic must be set explicitly in that config).
 
 ---
@@ -98,7 +98,7 @@ All topics are **retained** unless otherwise noted. Retained means the MQTT brok
 **Rules:**
 
 - `kw` is forecast demand in kilowatts. Must be ≥ 0.
-- mimirheim resamples using linear interpolation.
+- mimirheim resamples using a step (hold-previous) function, same as PV forecast.
 - One topic per static load device.
 
 ---

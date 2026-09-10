@@ -117,6 +117,17 @@ batteries:
 
 See [MQTT-Topics](MQTT-Topics) for the complete derived topic table.
 
+**Multiple price sources**: `inputs.prices` accepts a list of topics instead of a single string, in priority order:
+
+```yaml
+inputs:
+  prices:
+    - mimir/input/prices              # e.g. Nordpool day-ahead, confidence 1.0
+    - mimir/input/prices_forecast     # e.g. a longer-horizon predictive source, lower confidence
+```
+
+mimirheim resamples each topic independently and merges the result per 15-minute step by taking whichever source reports the highest confidence for that step. A shorter-horizon, higher-confidence source (like day-ahead prices) is never held forward past its own last known timestamp, so a lower-confidence source can extend the usable planning horizon beyond it without ever being able to override it while it has real data. Ties (equal confidence at the same step) are broken by list order — earlier entries win.
+
 ---
 
 ## 4. Battery configuration in depth

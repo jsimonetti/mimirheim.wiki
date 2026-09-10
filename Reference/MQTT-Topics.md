@@ -14,7 +14,7 @@ For payload formats, see [Helper-API](Helper-API). For configuration, see [Confi
 
 | Topic | Retained | Description |
 |-------|----------|-------------|
-| `{p}/input/prices` | Yes | Timestamped price array. `[{"ts", "import_eur_per_kwh", "export_eur_per_kwh", "confidence"}]` |
+| `{p}/input/prices` | Yes | Timestamped price array. `[{"ts", "import_eur_per_kwh", "export_eur_per_kwh", "confidence"}]`. `inputs.prices` accepts a list of topics in priority order (default is this one topic); mimirheim resamples each independently and merges per step by highest confidence, with earlier list entries winning ties. |
 | `{p}/input/trigger` | **No** | Any message triggers a solve attempt. Must not be published retained. |
 | `{p}/input/strategy` | Yes | Optional. Strategy name: `minimize_cost`, `minimize_consumption`, `balanced`. Defaults to `minimize_cost` if absent. |
 

@@ -126,7 +126,7 @@ mimirheim receives the latest value immediately on (re)connect.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `prices` | `str | None` | `None` | Topic for per-step price data. Defaults to '{mqtt.topic_prefix}/input/prices' when not set. |
+| `prices` | `list[str]` | `factory: list` | Price topics in priority order. Defaults to a one-element list, '[{mqtt.topic_prefix}/input/prices]', when left empty. Merged per step by highest confidence; earlier entries win ties. |
 
 ## `OutputsConfig`
 
