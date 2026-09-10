@@ -24,6 +24,7 @@ By default both formulas pass the raw spot price through unchanged.
 | `area` | `str` | *(required)* | Nordpool price area code (e.g. 'NO2', 'NL', 'SE3'). |
 | `import_formula` | `str` | `_DEFAULT_IMPORT_FORMULA` | Python expression for the all-in import price in EUR/kWh. Available variables: ``price`` (raw spot, EUR/kWh), ``ts`` (datetime, UTC). |
 | `export_formula` | `str` | `_DEFAULT_EXPORT_FORMULA` | Python expression for the net export price in EUR/kWh. Available variables: ``price`` (raw spot, EUR/kWh), ``ts`` (datetime, UTC). |
+| `price_interval` | `Literal['hourly', 'quarter_hourly']` | `_DEFAULT_PRICE_INTERVAL` | Length of one published price step. 'quarter_hourly' (default) publishes the raw Nordpool market time unit unchanged; 'hourly' averages each clock hour into a single step, matching suppliers that bill one dynamic price per hour. |
 
 ## `NordpoolConfig`
 
