@@ -34,6 +34,7 @@
 ---
 
 **Reference**
+- [Environment Variables](Environment-Variables)
 - [MQTT Topics](MQTT-Topics)
 - [MQTT Payloads](MQTT-Payloads)
 - [Config: mimirheim](Config-Mimirheim)
