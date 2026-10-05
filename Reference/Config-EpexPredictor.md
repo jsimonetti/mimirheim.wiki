@@ -48,7 +48,7 @@ autodiscovery and stats machinery works unchanged.
 |-------|------|---------|-------------|
 | `mqtt` | `MqttConfig` | *(required)* |  |
 | `mimir_topic_prefix` | `str` | `'mimir'` |  |
-| `trigger_topic` | `str` | *(required)* |  |
+| `trigger_topic` | `str | None` | `None` |  |
 | `output_topic` | `str | None` | `None` |  |
 | `epexpredictor` | `EpexPredictorApiConfig` | *(required)* |  |
 | `confidence_decay` | `ConfidenceDecayConfig` | `factory: ConfidenceDecayConfig` |  |

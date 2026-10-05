@@ -112,8 +112,8 @@ respective MQTT topics. Scheduling is the responsibility of the caller
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `train_trigger_topic` | `str` | *(required)* | MQTT topic that triggers a training run. |
-| `inference_trigger_topic` | `str` | *(required)* | MQTT topic that triggers an inference run. |
+| `train_trigger_topic` | `str | None` | `None` | MQTT topic that triggers a training run. Defaults to '{mimir_topic_prefix}/input/tools/pv_ml_learner/train'. |
+| `inference_trigger_topic` | `str | None` | `None` | MQTT topic that triggers an inference run. Defaults to '{mimir_topic_prefix}/input/tools/pv_ml_learner/infer'. |
 | `min_months_required` | `int` | `12` | Minimum distinct calendar months required to train. |
 | `hyperparams` | `HyperparamConfig` | `factory: HyperparamConfig` | XGBoost grid search configuration. |
 | `n_cv_splits` | `int` | `5` | Number of TimeSeriesSplit CV folds. |

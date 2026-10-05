@@ -15,6 +15,7 @@ and to the directory where HTML reports are written.
 | `output_dir` | `Path` | *(required)* | Directory to write HTML reports into. |
 | `max_reports` | `int` | `100` | Maximum retained HTML reports. 0 = unlimited. |
 | `notify_topic` | `str | None` | `None` | MQTT topic to subscribe to for dump-available notifications. |
+| `household_enabled` | `bool` | `True` | Also write the layperson 'household' view (household.html), a single stable page refreshed each solve. Default on. |
 
 ## `ReporterConfig`
 

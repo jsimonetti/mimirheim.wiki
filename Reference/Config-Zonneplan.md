@@ -25,7 +25,7 @@ and stats machinery works without any changes to the base class.
 |-------|------|---------|-------------|
 | `mqtt` | `MqttConfig` | *(required)* | MQTT broker connection settings. |
 | `mimir_topic_prefix` | `str` | `'mimir'` | mimirheim mqtt.topic_prefix. Used to derive default output and trigger topics. |
-| `trigger_topic` | `str` | *(required)* | MQTT topic that triggers a fetch cycle. |
+| `trigger_topic` | `str | None` | `None` | MQTT topic that triggers a fetch cycle. Defaults to '{mimir_topic_prefix}/input/tools/prices/trigger'. |
 | `output_topic` | `str | None` | `None` | MQTT topic for the retained price payload. Defaults to '{mimir_topic_prefix}/input/prices' when not set. |
 | `zonneplan` | `ZonneplanApiConfig` | *(required)* | Zonneplan API and pricing formula parameters. |
 | `ha_discovery` | `HomeAssistantConfig | None` | `None` | Optional Home Assistant MQTT discovery settings. |

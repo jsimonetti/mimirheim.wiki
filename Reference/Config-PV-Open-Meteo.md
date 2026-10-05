@@ -120,7 +120,7 @@ Top-level configuration for the pv_openmeteo daemon.
 |-------|------|---------|-------------|
 | `mqtt` | `MqttConfig` | *(required)* | MQTT broker connection settings. |
 | `mimir_topic_prefix` | `str` | `'mimir'` | mimirheim mqtt.topic_prefix. Used to derive default array and trigger topics. |
-| `trigger_topic` | `str` | *(required)* | MQTT topic that triggers a fetch cycle. |
+| `trigger_topic` | `str | None` | `None` | MQTT topic that triggers a fetch cycle. Defaults to '{mimir_topic_prefix}/input/tools/pv/trigger'. |
 | `open_meteo` | `OpenMeteoApiConfig` | `factory: OpenMeteoApiConfig` | Open-Meteo API configuration. |
 | `site` | `SiteConfig` | *(required)* | Geographic location of the installation. |
 | `arrays` | `dict[str, ArrayConfig]` | *(required)* | Named map of PV arrays, one per mimirheim pv_arrays device. |

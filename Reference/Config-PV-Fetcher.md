@@ -50,7 +50,7 @@ Top-level configuration for the pv_fetcher daemon.
 |-------|------|---------|-------------|
 | `mqtt` | `MqttConfig` | *(required)* | MQTT broker connection settings. |
 | `mimir_topic_prefix` | `str` | `'mimir'` | mimirheim mqtt.topic_prefix. Used to derive default array output and trigger topics. |
-| `trigger_topic` | `str` | *(required)* | MQTT topic that triggers a fetch cycle. |
+| `trigger_topic` | `str | None` | `None` | MQTT topic that triggers a fetch cycle. Defaults to '{mimir_topic_prefix}/input/tools/pv/trigger'. |
 | `forecast_solar` | `ForecastSolarApiConfig` | `factory: ForecastSolarApiConfig` | forecast.solar API configuration. |
 | `arrays` | `dict[str, ArrayConfig]` | *(required)* | Named map of PV array configurations. |
 | `confidence_decay` | `ConfidenceDecayConfig` | `factory: ConfidenceDecayConfig` | Per-band confidence values. Optional; defaults apply. |
