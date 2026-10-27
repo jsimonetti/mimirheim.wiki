@@ -313,20 +313,19 @@ See [Helper-API](Helper-API) for the full deferrable load MQTT contract.
 
 ### Thermal boiler
 
-An electric immersion heater or heat-pump DHW unit with a storage tank. mimirheim optimises the heating schedule to maintain tank temperature above the minimum required for domestic hot water demand.
+An electric immersion heater or heat-pump DHW unit with a storage tank. mimirheim optimises the heating schedule to keep the tank temperature between the minimum required for domestic hot water demand and the setpoint.
 
 ```yaml
 thermal_boilers:
   dhw_tank:
-    capacity_litres: 200.0
-    min_temp_c: 50.0      # minimum to ensure DHW comfort
-    max_temp_c: 80.0      # safety cutout temperature
-    heat_loss_coeff_kw_per_k: 0.003   # tank insulation quality
-    element_power_kw: 2.0
-    cop: 1.0              # 1.0 for resistance heater; >1 for HP-based DHW
-    min_run_steps: 2      # minimum 30 minutes per run (avoids short cycling)
-    inputs:
-      # topic_current_temp derived to: mimir/input/thermal_boiler/dhw_tank/temp_c
+    volume_liters: 200.0
+    elec_power_kw: 2.0
+    cop: 1.0                       # 1.0 for resistance heater; >1 for HP-based DHW
+    setpoint_c: 60.0               # target temperature; never exceeded
+    min_temp_c: 50.0               # minimum to ensure DHW comfort
+    cooling_rate_k_per_hour: 2.0   # insulation losses plus expected draws
+    min_run_steps: 2               # minimum 30 minutes per run (avoids short cycling)
+    # inputs.topic_current_temp derived to: mimir/input/thermal_boiler/dhw_tank/temp_c
 ```
 
 ### Heat store
@@ -386,10 +385,20 @@ space_heating_hps:
   heat_pump:
     elec_power_kw: 5.0
     cop: 3.5
-    mode: on_off       # or sos2 for modulating heat pumps
     min_run_steps: 4   # 1 hour minimum run time
-    inputs:
-      # topic_heat_needed_kwh derived to: mimir/input/space_heating/heat_pump/heat_needed_kwh
+    # inputs.topic_heat_needed_kwh derived to: mimir/input/space_heating/heat_pump/heat_needed_kwh
+```
+
+For a modulating (inverter) heat pump, replace `elec_power_kw` and `cop` with a list of operating points. The first stage must be the off point; the solver interpolates between adjacent stages.
+
+```yaml
+space_heating_hps:
+  heat_pump:
+    stages:
+      - {elec_kw: 0.0, cop: 0.0}   # off (required first stage)
+      - {elec_kw: 1.5, cop: 4.0}   # minimum modulation
+      - {elec_kw: 5.0, cop: 3.2}   # full power
+    min_run_steps: 4
 ```
 
 ### Space heating heat pump with Building Thermal Model (BTM)
@@ -401,15 +410,13 @@ space_heating_hps:
   heat_pump:
     elec_power_kw: 5.0
     cop: 3.5
-    mode: on_off
     building_thermal:
       thermal_capacity_kwh_per_k: 12.0   # building thermal mass
       heat_loss_coeff_kw_per_k: 0.6      # heat loss through envelope
       comfort_min_c: 19.0
       comfort_max_c: 24.0
-      inputs:
-        # topic_current_indoor_temp_c derived to: mimir/input/space_heating/heat_pump/btm/indoor_temp_c
-        # topic_outdoor_temp_forecast_c derived to: mimir/input/space_heating/heat_pump/btm/outdoor_forecast_c
+      # inputs.topic_current_indoor_temp_c derived to: mimir/input/space_heating/heat_pump/btm/indoor_temp_c
+      # inputs.topic_outdoor_temp_forecast_c derived to: mimir/input/space_heating/heat_pump/btm/outdoor_forecast_c
 ```
 
 The BTM requires an outdoor temperature forecast to be published at each solve cycle. A weather service or HA weather integration can supply this. The payload is a JSON array of floats (°C), one value per 15-minute step starting from the current solve time.
@@ -421,17 +428,16 @@ A combi heat pump covers both DHW and space heating with a single compressor. DH
 ```yaml
 combi_heat_pumps:
   combi_hp:
-    capacity_litres: 200.0
-    min_temp_c: 50.0
-    max_temp_c: 80.0
-    heat_loss_coeff_kw_per_k: 0.003
+    volume_liters: 200.0
+    setpoint_c: 55.0
+    min_temp_c: 45.0
+    cooling_rate_k_per_hour: 2.0
     elec_power_kw: 5.0
     cop_dhw: 2.8
     cop_sh: 3.5
     min_run_steps: 2
-    inputs:
-      # topic_current_temp derived to: mimir/input/combi_hp/combi_hp/temp_c
-      # topic_heat_needed_kwh derived to: mimir/input/combi_hp/combi_hp/sh_heat_needed_kwh
+    # inputs.topic_current_temp derived to: mimir/input/combi_hp/combi_hp/temp_c
+    # inputs.topic_heat_needed_kwh derived to: mimir/input/combi_hp/combi_hp/sh_heat_needed_kwh
     # building_thermal: ...  (optional, same structure as space_heating_hps)
 ```
 

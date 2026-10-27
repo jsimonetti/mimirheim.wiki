@@ -252,12 +252,12 @@ hybrid_inverters:
 
 ### What it does
 
-An electric thermal boiler (immersion heater, heat pump water heater) is modelled as a tank with a thermodynamic SOC. The solver switches the heating element on or off each step to maintain the tank temperature within `[min_temp_c, max_temp_c]` while minimising electricity cost.
+An electric thermal boiler (immersion heater, heat pump water heater) is modelled as a tank whose temperature the solver tracks step by step. The solver switches the heater on or off each step to keep the tank temperature within `[min_temp_c, setpoint_c]` while minimising electricity cost.
 
 The tank model accounts for:
 
-- Heat input from the element: `element_power_kw × cop`
-- Passive heat loss: `heat_loss_coeff_kw_per_k × (tank_temp − ambient_temp)`
+- Heat input while on: `elec_power_kw × cop`
+- A constant temperature drop of `cooling_rate_k_per_hour`, covering both standby losses and expected hot water draws
 
 When `min_run_steps > 0`, the element must remain on for at least that many consecutive steps once switched on. This reflects real boiler behaviour where short bursts waste energy on standby losses.
 
@@ -266,12 +266,12 @@ When `min_run_steps > 0`, the element must remain on for at least that many cons
 ```yaml
 thermal_boilers:
   hot_water:
-    capacity_litres: 200.0
-    min_temp_c: 55.0
-    max_temp_c: 70.0
-    heat_loss_coeff_kw_per_k: 0.02
-    element_power_kw: 2.4
+    volume_liters: 200.0
+    elec_power_kw: 2.4
     cop: 1.0
+    setpoint_c: 65.0
+    min_temp_c: 55.0
+    cooling_rate_k_per_hour: 1.5
     min_run_steps: 2
 ```
 
@@ -289,9 +289,9 @@ thermal_boilers:
 
 A space heating heat pump warms a building or zone. Two dispatch modes are available:
 
-**on/off mode** (default) — the HP is either running at full `elec_power_kw` or off. The solver uses binary variables per step. `min_run_steps` prevents short cycling.
+**on/off mode** (set `elec_power_kw` and `cop`) — the HP is either running at full `elec_power_kw` or off. The solver uses binary variables per step. `min_run_steps` prevents short cycling.
 
-**SOS2 mode** — the HP modulates continuously between `min_power_fraction × elec_power_kw` and `elec_power_kw`. The solver uses special ordered set variables to select a point on the modulation curve. Use this when the HP has an inverter compressor.
+**Power-stage (SOS2) mode** (set `stages`) — the HP modulates along a piecewise linear curve through the configured operating points, each with `elec_kw` and `cop`. The first stage must be the off point (`elec_kw: 0.0`, `cop: 0.0`). The solver uses special ordered set variables to select a point between two adjacent stages. Use this when the HP has an inverter compressor. `min_run_steps` applies in this mode too.
 
 ### Demand model: degree-days vs BTM
 
@@ -312,10 +312,10 @@ The solver must keep `T_indoor` within `[comfort_min_c, comfort_max_c]` at every
 ```yaml
 space_heating_hps:
   heating:
-    elec_power_kw: 6.0
-    cop: 3.5
-    mode: sos2
-    min_power_fraction: 0.3
+    stages:
+      - {elec_kw: 0.0, cop: 0.0}   # off
+      - {elec_kw: 1.8, cop: 4.0}   # minimum modulation
+      - {elec_kw: 6.0, cop: 3.5}   # full power
     building_thermal:
       thermal_capacity_kwh_per_k: 50.0
       heat_loss_coeff_kw_per_k: 0.8
@@ -341,17 +341,17 @@ A combi heat pump produces both domestic hot water (DHW) and space heating (SH) 
 
 The DHW side models a storage tank with the same thermodynamic model as `thermal_boilers`. The SH side supports the optional BTM model from `space_heating_hps`.
 
-DHW is typically treated as a higher priority than SH — the solver must keep the tank above `min_temp_c`.
+DHW is typically treated as a higher priority than SH: the solver must keep the tank between `min_temp_c` and `setpoint_c`. `min_run_steps` applies across both modes combined.
 
 ### Configuration excerpt
 
 ```yaml
 combi_heat_pumps:
   combi:
-    capacity_litres: 180.0
+    volume_liters: 180.0
+    setpoint_c: 60.0
     min_temp_c: 52.0
-    max_temp_c: 65.0
-    heat_loss_coeff_kw_per_k: 0.02
+    cooling_rate_k_per_hour: 1.5
     elec_power_kw: 4.0
     cop_dhw: 2.8
     cop_sh: 3.2
