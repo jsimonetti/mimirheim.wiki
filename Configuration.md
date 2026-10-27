@@ -83,6 +83,7 @@ mimirheim supports the following device types. Any combination may be used; each
 | `static_loads` | Fixed household load | Fixed demand (forecast input) |
 | `deferrable_loads` | Washing machine, dishwasher | Scheduled to the cheapest window |
 | `thermal_boilers` | Immersion heater / heat pump DHW | DHW tank optimisation |
+| `heat_stores` | DHW tank, pool or hot tub with its own heating program | Boost on top of the normal program when electricity is cheap |
 | `space_heating_hps` | Space heating heat pump | Space heating demand scheduling |
 | `combi_heat_pumps` | DHW + SH heat pump | Combined DHW and space heating |
 
@@ -328,6 +329,54 @@ thermal_boilers:
       # topic_current_temp derived to: mimir/input/thermal_boiler/dhw_tank/temp_c
 ```
 
+### Heat store
+
+A heat store is a DHW tank, pool or hot tub whose own normal program keeps it at the normal setpoint. Use `heat_stores` instead of `thermal_boilers` when that program should stay in charge: mimirheim never replaces it. It only plans a boost, extra heating through a resistive element or a heat pump boost mode, up to the boost maximum temperature, when electricity is clearly cheap. In practice that means PV surplus that would otherwise be exported for little money, or a negative import price.
+
+```yaml
+heat_stores:
+  dhw_tank:
+    volume_liters: 200.0
+    normal_cop: 3.0           # COP of the normal program
+    normal_setpoint_c: 50.0   # temperature the normal program maintains
+    ambient_c: 18.0           # temperature around the store
+    drift_k_per_hour: 0.5     # idle cooldown at the normal setpoint, no draws
+    boost:
+      power_kw: 2.0
+      max_temp_c: 75.0
+      cop: 1.0                # default; above 1 for a heat pump boost mode
+      on_threshold_pct: 50    # default
+    # inputs.topic_current_temp derived to: mimir/input/heat_store/dhw_tank/temp_c
+    # outputs.on_off derived to:            mimir/output/heat_store/dhw_tank/on
+```
+
+**Choosing the values.**
+
+- `volume_liters` is the water volume; mimirheim converts it to heat capacity.
+- `normal_cop` is the COP of the normal program: 1.0 when it heats with an element, around 2.5 to 3.5 for a heat pump boiler. It sets how much electricity one kWh of boost heat saves.
+- `drift_k_per_hour` is how fast the store cools at the normal setpoint when nobody draws hot water. Measure it overnight with the normal program off, or read it from the datasheet standby loss. Losses scale with the temperature difference to `ambient_c`, so a boosted store cools faster.
+- `boost.max_temp_c` is the safe limit for the boost. It must be above `normal_setpoint_c`.
+- `boost.on_threshold_pct` sets how a partial-power step is rounded for a relay. Lower it to switch on more readily; raise it to switch on only for steps planned at close to full power.
+
+**How the boost is valued.** Boost heat is worth the normal-program electricity it saves: it covers the store's standby loss, and after a large draw it refills the store toward the normal setpoint, so the normal program does not have to. mimirheim prices that saved electricity at the lowest confidence-weighted import price seen so far in the horizon, never below zero. This is conservative on purpose: the plan never counts on saving boost heat for an evening price peak, so it does not heat from the grid at a positive price ahead of a peak. Under `minimize_consumption` and `balanced` the saving counts as grid import avoided. The value of the planned boost is reported as `heat_credit_eur` on `status/last_solve` and counts towards `min_dispatch_gain_eur`.
+
+**Driving the hardware.**
+
+- A relay-switched element follows the retained `outputs.on_off` topic (`"true"`/`"false"`), also exposed as a `{name} boost on` binary sensor in Home Assistant.
+- A power diverter follows `kw` in `{p}/device/{name}/setpoint`. `kw` is negative for a boost, as for every consuming device, so negate it.
+- The setpoint also carries `planned_temp_c`, and the HA setpoint sensor's `forecast` attribute carries the planned temperature per step.
+
+**Limitations.**
+
+- A relay runs at full power or not at all; the plan uses any power in between, rounded by `on_threshold_pct`.
+- Hot water draws are not modelled. A shower shows up in the next temperature reading, and the next solve plans from it.
+- The ambient temperature is constant.
+- The normal program's consumption stays in your base load forecast. When the boost displaces it, real consumption is a little lower than forecast, which biases battery and export planning slightly.
+- Boost heat is undervalued when prices rise later in the horizon. Each solve restarts the valuation from the current step.
+- A heat pump boost has no minimum run time or short-cycling protection. Protect the compressor in the device or in your automation.
+
+The temperature topic is a required sensor: the solve waits until it has published once. A store above `boost.max_temp_c` (for example after a legionella cycle) still solves; mimirheim plans no boost until it has cooled below the limit.
+
 ### Space heating heat pump (degree-days model)
 
 When no building thermal model is configured, the HP must deliver a user-supplied heat demand over the horizon.
@@ -399,6 +448,8 @@ The active strategy is read from the MQTT topic `{prefix}/input/strategy`. Publi
 | `minimize_cost` | Maximise revenue and minimise import cost. **Default.** | Dynamic tariff with non-trivial price spread |
 | `minimize_consumption` | Minimise grid import first; maximise revenue within that envelope | Maximising self-sufficiency is the primary goal |
 | `balanced` | Weighted combination of cost and import minimisation | Intermediate between the two extremes |
+
+With a heat store configured, the import that `minimize_consumption` and `balanced` minimise is grid import net of the normal-program electricity the boost saves. See [Heat store](#heat-store).
 
 ### Balanced mode weights
 

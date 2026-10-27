@@ -64,6 +64,12 @@ For payload formats, see [Helper-API](Helper-API). For configuration, see [Confi
 |-------|----------|-------------|
 | `{p}/input/thermal_boiler/{name}/temp_c` | Yes | Current DHW tank temperature. Plain float, °C. |
 
+### Heat store inputs
+
+| Topic | Retained | Description |
+|-------|----------|-------------|
+| `{p}/input/heat_store/{name}/temp_c` | Yes | Current store temperature. Plain float or JSON number, °C. Required: the solve waits until it has published once. |
+
 ### Space heating heat pump inputs
 
 | Topic | Retained | Description |
@@ -100,11 +106,11 @@ For payload formats, see [Helper-API](Helper-API). For configuration, see [Confi
 
 | Topic | Description |
 |-------|-------------|
-| `{p}/device/{name}/setpoint` | `{"kw": float, "type": string}`. `kw` is positive for discharge/production, negative for charge/consumption. |
+| `{p}/device/{name}/setpoint` | `{"kw": float, "type": string}`. `kw` is positive for discharge/production, negative for charge/consumption. Heat stores add `on` (bool) and `planned_temp_c` (float, °C). |
 
 This topic is published for every device that appears in the schedule: batteries, EV chargers, hybrid inverters, PV arrays (when curtailment is enabled), static loads, deferrable loads, thermal devices.
 
-When HA MQTT discovery is enabled, the corresponding HA sensor entity also carries a `forecast` JSON attribute sourced from `outputs.schedule`. The attribute contains one entry per solver step with per-device power in `kw` (and `soc_kwh` for storage devices). It is not part of the MQTT topic payload itself — it is derived by HA from the schedule topic via the discovery `json_attributes_template`.
+When HA MQTT discovery is enabled, the corresponding HA sensor entity also carries a `forecast` JSON attribute sourced from `outputs.schedule`. The attribute contains one entry per solver step with per-device power in `kw` (and `soc_kwh` for storage devices, `planned_temp_c` for heat stores). It is not part of the MQTT topic payload itself — it is derived by HA from the schedule topic via the discovery `json_attributes_template`.
 
 ### Battery output commands
 
@@ -126,6 +132,14 @@ When HA MQTT discovery is enabled, the corresponding HA sensor entity also carri
 | `{p}/output/pv/{name}/power_limit_kw` | `capabilities.power_limit: true` | Continuous production limit setpoint in kW. |
 | `{p}/output/pv/{name}/zero_export_mode` | `capabilities.zero_export_mode: true` | `"true"`/`"false"`. Zero-export mode flag. |
 | `{p}/output/pv/{name}/on_off_mode` | `capabilities.on_off: true` | `"true"` = inverter on; `"false"` = inverter off (mimirheim-curtailed). |
+
+### Heat store output commands
+
+| Topic | Published when | Description |
+|-------|---------------|-------------|
+| `{p}/output/heat_store/{name}/on` | Always | `"true"`/`"false"`. Boost on/off flag for a relay-switched element: true when the planned boost power is at least `boost.on_threshold_pct` percent of `boost.power_kw`. |
+
+A power diverter follows `kw` in the setpoint instead. `kw` is negative for a boost, so a 2 kW boost publishes `-2.0`.
 
 ### Deferrable load output
 
