@@ -56,7 +56,7 @@ when the balanced strategy is active.
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `balanced_weights` | `BalancedWeightsConfig | None` | `None` | Objective weights for the balanced strategy. Null = equal weighting. |
-| `min_dispatch_gain_eur` | `float` | `0.0` | Minimum benefit in EUR over the naive baseline required for mimirheim to dispatch storage. The benefit is naive_cost_eur - (optimised_cost_eur - heat_credit_eur): the value of a heat store boost counts, battery soc_credit_eur does not. Below this threshold an idle schedule is published instead, with every heat store boost off. 0.0 (default) disables the check. Applies to minimize_cost and balanced only. |
+| `min_dispatch_gain_eur` | `float` | `0.0` | Minimum benefit in EUR over the naive baseline required for mimirheim to dispatch storage. Below this threshold an idle schedule is published instead. 0.0 (default) disables the check. Applies to minimize_cost and balanced only. |
 | `exchange_shaping_weight` | `float` | `0.0` | Weight for the optional secondary exchange-minimisation term lambda * sum_t(import_t + export_t). 0.0 (default) disables the term. Use a value orders of magnitude smaller than typical energy prices (e.g. 1e-4) to break solver indifference without distorting the primary economic objective. |
 
 ## `ConstraintsConfig`
@@ -412,6 +412,8 @@ Configuration for an EV charger with optional vehicle-to-home (V2H) discharge.
 | `discharge_segments` | `list[EfficiencySegment]` | `factory: list` | Piecewise efficiency segments for V2H discharge. Empty = no V2H. |
 | `wear_cost_eur_per_kwh` | `float` | `0.0` | Vehicle battery degradation cost per kWh of energy throughput, in EUR. The solver subtracts this cost from every kWh charged or discharged (V2H), so it will not cycle the vehicle battery for a price spread smaller than this value. Set to 0.0 (default) to optimise purely on energy prices. To estimate: divide the expected battery replacement cost by the expected lifetime throughput. Example: a 60 kWh vehicle battery with a €8,000 pack and 1,500 full cycles gives €8,000 / (1,500 × 60 kWh) = €0.089/kWh. |
 | `capabilities` | `EvCapabilitiesConfig` | `factory: EvCapabilitiesConfig` | Hardware capability flags. |
+| `reduce_charge_above_soc_kwh` | `float | None` | `None` | SOC level in kWh above which max charge power begins to decrease linearly to reduce_charge_min_kw at capacity_kwh. Must be strictly between min_soc_kwh and capacity_kwh. Must be set together with reduce_charge_min_kw. |
+| `reduce_charge_min_kw` | `float | None` | `None` | Max charge power in kW at full capacity (capacity_kwh). The charge power limit decreases linearly from the sum of charge_segments power_max_kw values at reduce_charge_above_soc_kwh to this value at capacity_kwh. Must be strictly greater than 0 and strictly less than that sum. Must be set together with reduce_charge_above_soc_kwh. |
 | `min_charge_kw` | `float | None` | `None` | Minimum charge power in kW when the EVSE is actively charging. IEC 61851 mandates ≥ 6 A per phase; single-phase 230 V = 1.38 kW, three-phase = 4.14 kW. The charger either charges at this power or above, or draws nothing; intermediate charge powers are excluded from the solution space. Applies to both V2H and charge-only chargers. Default None = no floor applied. |
 | `min_discharge_kw` | `float | None` | `None` | Minimum V2H discharge power in kW when the EVSE is actively discharging. The charger either discharges at this power or above, or stays idle; intermediate discharge powers are excluded from the solution space. Safe to combine with min_charge_kw. Has no effect when discharge_segments is empty, because a charge-only charger cannot discharge at all. Default None = no floor applied. |
 | `outputs` | `EvOutputsConfig` | `factory: EvOutputsConfig` | MQTT output topic configuration. |
@@ -688,55 +690,6 @@ to prevent heat pump compressor short-cycling; set it to 0 for resistive element
 | `wear_cost_eur_per_kwh` | `float` | `0.0` | Cycling cost per kWh of electrical consumption, in EUR. Adds a small penalty to each kWh consumed, discouraging unnecessary cycling beyond what the minimum run constraint already enforces. Meaningful only for heat pump compressors where short-cycling causes wear; set to 0.0 (default) for resistive immersion elements. |
 | `inputs` | `ThermalBoilerInputsConfig | None` | `factory: ThermalBoilerInputsConfig` | MQTT input topic configuration for live water temperature readings. Defaults to an empty model so topics are derived. Set to null to opt out of MQTT temperature input entirely. |
 
-## `HeatStoreBoostConfig`
-
-Boost hardware of a heat store: the element or heat pump mode mimirheim may request.
-
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `power_kw` | `float` | *(required)* | Electrical power of the boost in kW. |
-| `max_temp_c` | `float` | *(required)* | Boost maximum temperature in °C. |
-| `cop` | `float` | `1.0` | Coefficient of performance of the boost. 1.0 = resistive; above 1 = heat pump. |
-| `on_threshold_pct` | `float` | `50.0` | Planned boost power, in percent of power_kw, at or above which the on/off flag is true. Must be greater than 0 and at most 100. |
-
-## `HeatStoreInputsConfig`
-
-MQTT input topic configuration for a heat store device.
-
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `topic_current_temp` | `str | None` | `None` | MQTT topic publishing the current store temperature in °C, retained. Defaults to '{mqtt.topic_prefix}/input/heat_store/{name}/temp_c' when not set. |
-
-## `HeatStoreOutputsConfig`
-
-MQTT output topic configuration for a heat store device.
-
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `on_off` | `str | None` | `None` | MQTT topic for the boost on/off boolean flag, retained. Defaults to '{mqtt.topic_prefix}/output/heat_store/{name}/on' when not set. |
-
-## `HeatStoreConfig`
-
-Configuration for a heat store: a water store that mimirheim can only boost.
-
-A heat store (DHW tank, pool, hot tub) keeps its own normal program, which
-heats it to the normal setpoint without mimirheim. Mimirheim plans only the
-boost: extra heating on top of the normal program, up to
-``boost.max_temp_c``, when electricity is cheap. Unlike
-``ThermalBoilerConfig``, which replaces the heating program, a heat store
-never takes it over.
-
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `volume_liters` | `float` | *(required)* | Water volume of the store in litres. |
-| `normal_cop` | `float` | *(required)* | Coefficient of performance of the normal program. |
-| `normal_setpoint_c` | `float` | *(required)* | Temperature in °C to which the normal program heats the store. |
-| `ambient_c` | `float` | *(required)* | Temperature around the store in °C. |
-| `drift_k_per_hour` | `float` | *(required)* | Idle cooldown in K/hour at the normal setpoint, standby loss only (no draws). |
-| `boost` | `HeatStoreBoostConfig` | *(required)* | Boost hardware parameters. |
-| `inputs` | `HeatStoreInputsConfig` | `factory: HeatStoreInputsConfig` | MQTT input topic configuration for the live store temperature. Required: the solve waits for the first temperature message. |
-| `outputs` | `HeatStoreOutputsConfig` | `factory: HeatStoreOutputsConfig` | MQTT output topic configuration for the boost on/off flag. |
-
 ## `HeatingStage`
 
 A single operating point on a heat pump's electrical-to-thermal power curve.
@@ -851,7 +804,6 @@ across all device sections — enforced by the device_names_unique validator.
 | `static_loads` | `dict[str, StaticLoadConfig]` | `factory: dict` |  |
 | `hybrid_inverters` | `dict[str, HybridInverterConfig]` | `factory: dict` |  |
 | `thermal_boilers` | `dict[str, ThermalBoilerConfig]` | `factory: dict` |  |
-| `heat_stores` | `dict[str, HeatStoreConfig]` | `factory: dict` |  |
 | `space_heating_hps` | `dict[str, SpaceHeatingConfig]` | `factory: dict` |  |
 | `combi_heat_pumps` | `dict[str, CombiHeatPumpConfig]` | `factory: dict` |  |
 | `grid` | `GridConfig` | *(required)* |  |
