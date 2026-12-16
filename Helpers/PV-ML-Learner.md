@@ -12,18 +12,47 @@ You can configure and enable this helper from the browser UI instead of editing 
 
 **Training** (triggered on demand, typically monthly):
 
-1. Fetches historical KNMI weather observations for the configured station since the last training date.
-2. Reads historical hourly PV production from the Home Assistant recorder database.
+1. Reads new hourly PV production from the Home Assistant recorder database.
+2. Fetches hourly weather history for the site from the Open-Meteo Historical Forecast API.
 3. Trains a separate XGBoost model per PV array using a TimeSeriesSplit cross-validation grid search.
 4. Serialises the model and metadata to disk.
 5. Immediately runs an inference cycle.
 
 **Inference** (triggered on demand, typically hourly):
 
-1. Fetches a fresh Meteoserver hourly weather forecast.
+1. Takes a fresh forecast snapshot for the site from the Open-Meteo Forecast API.
 2. Runs the stored model for each array over the forecast horizon.
 3. Publishes the predicted kW values with appropriate confidence values to each array's MQTT topic.
 4. Optionally signals mimirheim to re-solve.
+
+---
+
+## Weather data
+
+All weather comes from [Open-Meteo](https://open-meteo.com), for the coordinates in `site`. Open-Meteo works worldwide and needs no API key for non-commercial use. A commercial subscription uses separate `customer-` hosts: setting `api_key` alone is not enough, so point both `open_meteo.base_url` and `open_meteo.historical_base_url` at the hosts your subscription provides.
+
+### Why training uses archived forecasts
+
+The model learns how weather inputs map to your production. In production it only sees weather forecasts, so it is trained on forecasts too. The Historical Forecast API serves archived weather-model runs, stitched into a continuous hourly record. Training and inference inputs therefore come from the same weather model, at the same location, with the same kind of error. A model trained on station observations or reanalysis data would learn from more accurate weather than it receives at inference time, and its forecasts would be biased accordingly.
+
+`open_meteo.weather_model` selects the model for both training and inference. Leave it null to use Open-Meteo's `best_match`. The effective model is recorded in each array's metadata file. If you change it, run a training cycle so the model matches its inputs again.
+
+### Variables
+
+| Model feature | Open-Meteo hourly variable | Unit |
+|---------------|----------------------------|------|
+| `ghi_wm2` | `shortwave_radiation` | W/m², mean over the hour |
+| `temp_c` | `temperature_2m` | °C |
+| `wind_ms` | `wind_speed_10m` | m/s |
+| `rain_mm` | `precipitation` | mm |
+
+Open-Meteo labels each hourly value with the end of the hour it describes. The helper shifts every value back by one hour so that it is keyed by hour start, matching Home Assistant long-term statistics. The model also uses `hour`, `month`, `week_nr`, and `quarter`.
+
+### Ingest window
+
+Each training cycle fetches weather history from 48 hours before the latest stored hour up to 24 hours before now. The overlap rewrites recent hours once Open-Meteo has stitched the final model runs. On the first run, the window starts at the earliest stored PV actual, at most two years back. Requests are split into chunks of at most one year.
+
+The Historical Forecast archive does not reach equally far back for every weather model and location. A shorter archive yields fewer training rows; `min_months_required` still guards training.
 
 ---
 
@@ -52,14 +81,15 @@ mqtt:
 
 mimir_topic_prefix: mimir
 
-knmi:
-  station_id: 260     # 260 = De Bilt. Use nearest station with Q, FH, T, RH data.
+open_meteo:
+  api_key: null                 # commercial key; null = free public endpoint
+  # base_url: https://customer-api.open-meteo.com   # commercial only; also change historical_base_url
+  weather_model: null           # null = Open-Meteo best_match
+  forecast_horizon_hours: 48    # 1..384
 
-meteoserver:
-  api_key: your-meteoserver-api-key
+site:
   latitude: 52.37
   longitude: 4.89
-  forecast_horizon_hours: 48
 
 homeassistant:
   db_url: sqlite:////config/home-assistant_v2.db   # SQLAlchemy URL; also supports postgresql+psycopg2:// and mysql+pymysql://
@@ -74,7 +104,7 @@ arrays:
     exclude_limiting_entity_ids: []   # omit or set binary sensor that indicates clipping
 
 storage:
-  db_path: /data/pv_learner.db   # shared SQLite for KNMI obs, forecasts, actuals
+  db_path: /data/pv_learner.db   # shared SQLite for weather history, forecast snapshots, actuals
 
 training:
   train_trigger_topic: pv_ml_learner/train
@@ -134,7 +164,7 @@ Any binary or numeric sensor that is truthy when limiting is active can be liste
 
 ## Multi-array installations
 
-Each array has its own model, training dataset, and output topic. They share the KNMI observations and Meteoserver forecast database.
+Each array has its own model, training dataset, and output topic. They share the weather history and forecast snapshots in the storage database.
 
 ```yaml
 arrays:

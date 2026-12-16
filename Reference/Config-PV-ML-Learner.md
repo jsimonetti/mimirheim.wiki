@@ -2,31 +2,31 @@
 
 Auto-generated from `pv_ml_learner/config.py`. See [PV-ML-Learner](PV-ML-Learner) for the guide.
 
-## `KnmiConfig`
+## `OpenMeteoConfig`
 
-KNMI weather station configuration.
+Open-Meteo API parameters for weather history and forecasts.
 
-knmi-py does not require an API key. The public KNMI script endpoint is
-used directly. History is backfilled automatically to cover the full HA
-actuals window.
-
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `station_id` | `int` | *(required)* | KNMI station ID. 260 = De Bilt. |
-
-## `MeteoserverConfig`
-
-Meteoserver hourly weather forecast API configuration.
-
-The endpoint is:
-    https://data.meteoserver.nl/api/uurverwachting.php?lat=LAT&long=LON&key=KEY
+Field names and semantics mirror ``pv_openmeteo``'s ``OpenMeteoApiConfig``
+where the two overlap. Training reads archived model runs from the
+Historical Forecast API at ``historical_base_url``; inference reads the
+current forecast from ``base_url``.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `api_key` | `str` | *(required)* | Meteoserver API key. |
+| `api_key` | `str | None` | `None` | Open-Meteo API key. Null = the free public endpoint. |
+| `base_url` | `str` | `'https://api.open-meteo.com'` | API base URL. Change for a commercial or self-hosted endpoint. |
+| `historical_base_url` | `str` | `'https://historical-forecast-api.open-meteo.com'` | Historical Forecast API base URL, used for training data. |
+| `weather_model` | `str | None` | `None` | Open-Meteo weather model name. Null lets Open-Meteo choose per location. |
+| `forecast_horizon_hours` | `int` | `48` | Number of hourly forecast steps to use (1-384). |
+
+## `SiteConfig`
+
+Geographic location of the installation.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
 | `latitude` | `float` | *(required)* | Site latitude in decimal degrees. |
 | `longitude` | `float` | *(required)* | Site longitude in decimal degrees. |
-| `forecast_horizon_hours` | `int` | `48` | Number of hourly forecast steps to use (1–54). |
 
 ## `HomeAssistantConfig`
 
@@ -79,8 +79,8 @@ default output topic matching the mimirheim ``pv_arrays`` device name.
 Path for the shared persistent SQLite database.
 
 Model and metadata paths are configured per-array in ArrayConfig.
-The SQLite database (KNMI observations, Meteoserver forecasts, and all
-PV actuals keyed by array name) is shared across all arrays.
+The SQLite database (Open-Meteo weather history, forecast snapshots, and
+all PV actuals keyed by array name) is shared across all arrays.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
@@ -128,8 +128,8 @@ Top-level configuration for the pv_ml_learner daemon.
 | `mimir_topic_prefix` | `str` | `'mimir'` | mimirheim mqtt.topic_prefix. Used to derive default array output and trigger topics. |
 | `signal_mimir` | `bool` | `False` | Publish to mimir_trigger_topic after each forecast cycle. |
 | `mimir_trigger_topic` | `str | None` | `None` | mimirheim trigger topic. Defaults to '{mimir_topic_prefix}/input/trigger'. |
-| `knmi` | `KnmiConfig` | *(required)* | KNMI weather station configuration. |
-| `meteoserver` | `MeteoserverConfig` | *(required)* | Meteoserver API configuration. |
+| `open_meteo` | `OpenMeteoConfig` | `factory: OpenMeteoConfig` | Open-Meteo API configuration for weather history and forecasts. |
+| `site` | `SiteConfig` | *(required)* | Geographic location of the installation. |
 | `homeassistant` | `HomeAssistantConfig` | *(required)* | Home Assistant database configuration. |
 | `arrays` | `dict[str, ArrayConfig]` | *(required)* | Named map of PV array configurations. The key is used as the array identifier and mimirheim device name. |
 | `storage` | `StorageConfig` | *(required)* | Shared SQLite storage configuration. |
