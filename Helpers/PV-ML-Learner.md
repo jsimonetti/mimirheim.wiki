@@ -42,11 +42,21 @@ The model learns how weather inputs map to your production. In production it onl
 | Model feature | Open-Meteo hourly variable | Unit |
 |---------------|----------------------------|------|
 | `ghi_wm2` | `shortwave_radiation` | W/m², mean over the hour |
+| `direct_wm2` | `direct_radiation` | W/m², mean over the hour, on a horizontal plane |
+| `diffuse_wm2` | `diffuse_radiation` | W/m², mean over the hour |
 | `temp_c` | `temperature_2m` | °C |
 | `wind_ms` | `wind_speed_10m` | m/s |
 | `rain_mm` | `precipitation` | mm |
+| `snowfall_cm` | `snowfall` | cm, sum over the hour |
+| `snow_depth_m` | `snow_depth` | m, at the end of the hour |
 
-Open-Meteo labels each hourly value with the end of the hour it describes. The helper shifts every value back by one hour so that it is keyed by hour start, matching Home Assistant long-term statistics. The model also uses `hour`, `month`, `week_nr`, and `quarter`.
+Open-Meteo labels each hourly value with the end of the hour it describes. The helper shifts every value back by one hour so that it is keyed by hour start, matching Home Assistant long-term statistics.
+
+The split into direct and diffuse radiation tells the model whether the sun is shining or the sky is overcast. A tilted array converts the two very differently, even at the same total radiation. The snow variables let the model learn that snow on the panels suppresses production. Not every weather model reports these variables; a variable that is missing from all weather history is left out of the model.
+
+The model also uses the sun's elevation and azimuth (`sun_elevation_deg`, `sun_azimuth_deg`), computed for the coordinates in `site` at the middle of each hour, plus `month` and `week_nr` for seasonal effects such as foliage shading.
+
+When the helper starts on a database from before the direct, diffuse and snow variables were added, it adds the new columns and clears the stored weather data. The next training cycle re-fetches the full weather history. A model trained before this change cannot be used for inference; trigger a training cycle after upgrading.
 
 ### Ingest window
 
